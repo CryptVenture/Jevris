@@ -450,9 +450,9 @@ test('RTE-02, US11: the routing policy restricts before scoring; an invalid poli
   rmSync(policyFile);
   rmSync(join(jevrisPaths({ home: dir }).config, 'model-registry.json'));
   const unchecked = await route(dir, { currentModel: 'claude-opus-5', sliceId: SLICE, remaining: BIG });
-  assert.deepEqual([unchecked.worker.recommendedModel, unchecked.worker.reasonCode], ['claude-sonnet-5-5', 'NO_QUALIFIED_CANDIDATE'], 'the bundled baseline (Sonnet 5.5, Claude Code\'s default since 2026-10-08)');
+  assert.deepEqual([unchecked.worker.recommendedModel, unchecked.worker.reasonCode], ['claude-sonnet-5-6', 'NO_QUALIFIED_CANDIDATE'], 'the bundled baseline (Sonnet 5.6, Claude Code\'s default since 2026-12-24)');
   // The worker evaluation names no harness for its eligibility, but the baseline is still the asking harness's default (it used to be the registry's, whatever the harness).
-  for (const [harness, baseline] of [['claude', 'claude-sonnet-5-5'], ['codex', 'gpt-6.1-sol'], ['antigravity', 'gemini-3.8-flash'], ['opencode', 'claude-sonnet-5-5']]) {
+  for (const [harness, baseline] of [['claude', 'claude-sonnet-5-6'], ['codex', 'gpt-6.3-astra'], ['antigravity', 'gemini-4-neon'], ['opencode', 'claude-sonnet-5-6']]) {
     const asked = await route(dir, { currentModel: 'claude-opus-5', sliceId: SLICE, remaining: BIG, harness, authMode: 'api-key' });
     assert.equal(asked.worker.recommendedModel, baseline, `${harness}: the worker baseline is that harness's default`);
   }

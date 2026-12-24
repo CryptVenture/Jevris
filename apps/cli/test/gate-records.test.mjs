@@ -981,17 +981,20 @@ test('gates --out is confined: inside a Jevris private directory or through a sy
 
 test('quality.model-retirement warns on an upcoming date, a passed "not sooner than" date and a deprecated model, and never fails on them (owner decisions 3ff4c0f, 9d1e7eb)', () => {
   const at = (iso) => Date.parse(iso);
-  const facts = gates.modelLifecycleFacts();
+  const bundled = gates.modelLifecycleFacts();
+  // Gemini 3.7 Flash is deprecated in the bundled registry now; the dated cases below are read without it.
+  const facts = bundled.filter((m) => m.modelId !== 'gemini-3.7-flash');
   const quality = (nowMs, models = facts) => gate(evaluate(fullSet(), { nowMs, models }), 'quality');
   const retirement = (nowMs, models = facts) => quality(nowMs, models).predicates.find((p) => p.id === 'quality.model-retirement');
   const fact = (modelId, extra) => ({ modelId, displayName: modelId, status: 'active', notBefore: null, retiresOn: null, referenced: false, ...extra });
 
   // The bundled registry names the baselines (each harness's default, OD-3) and the public priors' models.
-  assert.deepEqual(facts.filter((m) => m.referenced).map((m) => m.modelId).sort(), ['claude-fable-5-1', 'claude-opus-5', 'claude-opus-5-5', 'claude-sonnet-5', 'claude-sonnet-5-5', 'gemini-3.8-flash', 'gpt-6.1-sol']);
+  assert.deepEqual(facts.filter((m) => m.referenced).map((m) => m.modelId).sort(), ['claude-fable-5-1', 'claude-opus-5', 'claude-opus-5-5', 'claude-sonnet-5', 'claude-sonnet-5-6', 'gemini-4-neon', 'gpt-6.3-astra']);
 
   // Within 30 days: pinned 2026-09-27, Haiku 4.5's "not sooner than" 2026-10-15 is 18 days away.
   const now = at('2026-09-27T00:00:00Z');
   assert.deepEqual(gates.retiringModels(facts, now).map((m) => [m.modelId, m.daysLeft, m.warning]), [['claude-haiku-4-5-20251001', 18, null]]);
+  assert.deepEqual(gates.retiringModels(bundled, now).map((m) => [m.modelId, m.warning]), [['claude-haiku-4-5-20251001', null], ['gemini-3.7-flash', 'MODEL_DEPRECATED']]);
   const warned = retirement(now);
   assert.deepEqual([warned.ok, warned.warning], [true, true]);
   assert.match(warned.detail, /^warning: Haiku 4\.5 \(claude-haiku-4-5-20251001\) may retire from 2026-10-15, in 18 day\(s\); the router recommends it until retired\. Refresh the bundled registry by the model refresh procedure \(RELEASING\.md, model retirement\), then npm run registry:check$/);

@@ -15,12 +15,12 @@ const orchestrator = await import('@jevris/orchestrator');
 const { jevrisPaths } = await import('@jevris/platform');
 const { surfacePayloadContract } = await import('@jevris/contracts');
 
-// Claude Code's baseline is Sonnet 5.5 and its first try Haiku 5.5 (owner decision 2026-10-08).
+// Claude Code's baseline is Sonnet 5.6 (2026-12-24) and its first try Haiku 5.5 (owner decision 2026-10-08).
 const FIRST = 'claude-haiku-5-5';
-const BASE = 'claude-sonnet-5-5';
+const BASE = 'claude-sonnet-5-6';
 const DECISION = 'd-00000000-0000-4000-8000-000000000b02';
 const NO_SIDECAR = { extraEnv: { JEVRIS_SIDECAR_AUTOSTART: '0' } };
-const ANTIGRAVITY_OFF = 'antigravity: off (no cheaper active model than gemini-3.8-flash, and its only stronger model is a preview, which is never started automatically)';
+const ANTIGRAVITY = 'antigravity: gemini-helium first, gemini-4-neon baseline, no slices yet';
 
 const note = (arm) => ({ firstTry: { arm, propensity: arm === 'control' ? 0.1 : 0.9, firstTryModelId: FIRST, baselineModelId: BASE, stepUpModelIds: [BASE], breakEven: 0.5, breakEvenBasis: 'estimated', overheadMicroUsd: 1000 } });
 const run = (leaseId, model, costUsd) => ({ leaseId, requestedModel: model, actualModel: model, costUsd, authMode: 'api-key', durationMs: 1000 });
@@ -90,7 +90,7 @@ test('auto with no data: status says the ladder per harness with no slices, expl
   assert.equal(text.code, 0, text.stdout + text.stderr);
   assert.equal(
     statusLine(text.stdout),
-    `first-try slices: claude: ${FIRST} first, ${BASE} baseline, no slices yet; codex: gpt-6-luna first, gpt-6.1-sol baseline, no slices yet; ${ANTIGRAVITY_OFF}`,
+    `first-try slices: claude: ${FIRST} first, ${BASE} baseline, no slices yet; codex: gpt-6.2-sol first, gpt-6.3-astra baseline, no slices yet; ${ANTIGRAVITY}`,
   );
   assert.equal(statusLine(reduced.stdout), statusLine(text.stdout));
   const json = box.jevris(['status'], { json: true });
@@ -101,7 +101,7 @@ test('auto with no data: status says the ladder per harness with no slices, expl
   const claude = view.harnesses.find((h) => h.harness === 'claude');
   assert.deepEqual([claude.state, claude.firstTryModelId, claude.baselineModelId, claude.slices], ['on', FIRST, BASE, { firstTry: 0, baselineFirst: 0, learning: 0 }]);
   const agy = view.harnesses.find((h) => h.harness === 'antigravity');
-  assert.deepEqual([agy.state, agy.reasonCode, agy.firstTryModelId, agy.strongerIsPreview], ['off', 'NO_CHEAPER_RUNG', null, true]);
+  assert.deepEqual([agy.state, agy.reasonCode, agy.firstTryModelId, agy.strongerIsPreview], ['on', null, 'gemini-helium', false]);
   const client = await box.mcp();
   assert.deepEqual((await mcpCall(client, 'jevris_status', {})).result.firstTry, view);
 
@@ -135,8 +135,8 @@ test('a ledger with a slice in each verdict: status counts them, explain gives t
   // Status: one slice on the first try, one on the baseline, one still learning; the same in JSON and over MCP.
   const text = box.jevris(['status']);
   assert.equal(text.code, 0, text.stdout + text.stderr);
-  assert.match(statusLine(text.stdout), new RegExp(`claude: ${FIRST} first, ${BASE} baseline, 1 on the first try, 1 on the baseline, 1 still learning; codex: gpt-6-luna first, gpt-6.1-sol baseline, no slices yet;`));
-  assert.ok(statusLine(text.stdout).endsWith(ANTIGRAVITY_OFF), statusLine(text.stdout));
+  assert.match(statusLine(text.stdout), new RegExp(`claude: ${FIRST} first, ${BASE} baseline, 1 on the first try, 1 on the baseline, 1 still learning; codex: gpt-6.2-sol first, gpt-6.3-astra baseline, no slices yet;`));
+  assert.ok(statusLine(text.stdout).endsWith(ANTIGRAVITY), statusLine(text.stdout));
   const json = box.jevris(['status'], { json: true });
   assert.equal(surfacePayloadContract('status').validate(json.json.result).ok, true);
   const claude = json.json.result.firstTry.harnesses.find((h) => h.harness === 'claude');

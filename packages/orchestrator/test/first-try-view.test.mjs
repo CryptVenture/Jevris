@@ -26,8 +26,8 @@ import {
 } from '../dist/index.js';
 import { tempDir } from './temp-dirs.mjs';
 
-// Claude Code's baseline is Sonnet 5.5 and its first try Haiku 5.5 (owner decision 2026-10-08).
-const BASE = 'claude-sonnet-5-5';
+// Claude Code's baseline is Sonnet 5.6 (2026-12-24) and its first try Haiku 5.5 (owner decision 2026-10-08).
+const BASE = 'claude-sonnet-5-6';
 const FIRST = 'claude-haiku-5-5';
 const statusContract = defineContract({ name: 'jevris-first-try-status-view', description: 'test', schema: FirstTryStatusSchema });
 const sliceContract = defineContract({ name: 'jevris-first-try-slice-view', description: 'test', schema: FirstTrySliceViewSchema });
@@ -88,7 +88,7 @@ test('status view, setting baseline: every harness is off with FIRST_TRY_OFF, wh
   assert.deepEqual(harnessOf(view, 'claude').slices, { firstTry: 1, baselineFirst: 0, learning: 0 });
 });
 
-test('status view, auto with no data: the ladder per harness with zero slices, and Antigravity off with why', async () => {
+test('status view, auto with no data: the ladder per harness with zero slices', async () => {
   const { home } = workspace();
   const view = await firstTryStatusView({ home, ws: null, setting: 'auto' });
   assert.equal(statusContract.validate(view).ok, true, JSON.stringify(statusContract.validate(view)));
@@ -96,11 +96,28 @@ test('status view, auto with no data: the ladder per harness with zero slices, a
   const claude = harnessOf(view, 'claude');
   assert.deepEqual([claude.state, claude.reasonCode, claude.baselineModelId, claude.firstTryModelId, claude.strongerIsPreview], ['on', null, BASE, FIRST, false]);
   const codex = harnessOf(view, 'codex');
-  assert.deepEqual([codex.state, codex.firstTryModelId], ['on', 'gpt-6-luna']);
+  assert.deepEqual([codex.state, codex.firstTryModelId], ['on', 'gpt-6.2-sol']);
   const agy = harnessOf(view, 'antigravity');
-  assert.deepEqual([agy.state, agy.reasonCode, agy.firstTryModelId, agy.strongerIsPreview], ['off', 'NO_CHEAPER_RUNG', null, true]);
+  assert.deepEqual([agy.state, agy.reasonCode, agy.firstTryModelId, agy.strongerIsPreview], ['on', null, 'gemini-helium', false]);
   for (const h of view.harnesses) assert.deepEqual(h.slices, { firstTry: 0, baselineFirst: 0, learning: 0 }, h.harness);
   assert.deepEqual(view.other, { firstTry: 0, baselineFirst: 0, learning: 0 });
+});
+
+test('status view, auto: a harness with no first-try step is off with why', async () => {
+  const { home } = workspace();
+  const { jevrisPaths } = await import('@jevris/platform');
+  const { writeFileSync } = await import('node:fs');
+  const { BUNDLED_MODEL_REGISTRY } = await import('@jevris/core');
+  // The bundled registry gives every harness a ladder now, so a refreshed one is planted whose only
+  // other Google model is a preview.
+  const entries = BUNDLED_MODEL_REGISTRY.entries.filter((e) => e.provider !== 'google' || ['gemini-4-neon', 'gemini-3.1-pro-preview'].includes(e.modelId));
+  const servings = (BUNDLED_MODEL_REGISTRY.servings ?? []).filter((s) => s.provider !== 'google');
+  mkdirSync(jevrisPaths({ home }).config, { recursive: true });
+  writeFileSync(join(jevrisPaths({ home }).config, 'model-registry.json'), JSON.stringify({ ...BUNDLED_MODEL_REGISTRY, entries, servings }));
+  const view = await firstTryStatusView({ home, ws: null, setting: 'auto' });
+  assert.equal(statusContract.validate(view).ok, true, JSON.stringify(statusContract.validate(view)));
+  const agy = harnessOf(view, 'antigravity');
+  assert.deepEqual([view.unavailable, agy.state, agy.reasonCode, agy.firstTryModelId, agy.strongerIsPreview], [null, 'off', 'NO_CHEAPER_RUNG', null, true]);
 });
 
 test('status view, auto with learned slices: each slice is counted once under its verdict, by the harness whose baseline it has', async () => {

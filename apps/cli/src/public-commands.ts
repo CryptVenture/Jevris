@@ -105,9 +105,9 @@ Options:
                       the policy version, the signed baseline prior and the local outcomes
                       apart, and why (see jevris route learning status). Take the id from that
                       list: a bare <slice> is Opus 5.5 (what was learned before Claude
-                      Code's baseline moved to Sonnet 5.5); any other baseline learns under
-                      <slice>::<model>, for example bounded-edit::claude-sonnet-5-5 or
-                      bounded-edit::gpt-6.1-sol, and each key compares its arms with its own
+                      Code's baseline moved off it); any other baseline learns under
+                      <slice>::<model>, for example bounded-edit::claude-sonnet-5-6 or
+                      bounded-edit::gpt-6.3-astra, and each key compares its arms with its own
                       baseline
   --home <dir>        Jevris home (default: JEVRIS_HOME, else your home directory)
   --workspace <dir>   Workspace (default: the repository containing the current directory)
@@ -191,12 +191,12 @@ With --link or --unlink: 0 linked, unlinked or unchanged; 1 not linked (refused 
 one session could be meant); 2 usage error or no interactive terminal.
 
 Examples:
-  jevris route --model claude-sonnet-5-5
-  jevris route --model claude-sonnet-5-5 --pin claude-opus-5-5 --effort-pin high --json
+  jevris route --model claude-sonnet-5-6
+  jevris route --model claude-sonnet-5-6 --pin claude-opus-5-6 --effort-pin high --json
   jevris route --task fix-parser --slice bounded-edit
   jevris route --task fix-parser --path src/parser.ts --path test/parser.test.ts --check test
-  jevris route --model anthropic/claude-opus-5-5 --harness opencode --auth-mode subscription
-  jevris route --model claude-opus-5-5 --slice bounded-edit --remaining-input 100000 --remaining-output 10000 --warm-prefix 150000
+  jevris route --model anthropic/claude-opus-5-6 --harness opencode --auth-mode subscription
+  jevris route --model claude-opus-5-6 --slice bounded-edit --remaining-input 100000 --remaining-output 10000 --warm-prefix 150000
 
 Learning (jevris route learning --help):
 

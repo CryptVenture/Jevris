@@ -2,10 +2,280 @@
   "$comment": "Proposal only (v1.2 model research, 2026-09-26; refreshed 2026-09-27; Claude Sonnet 5.5 added 2026-09-29; OpenAI refreshed 2026-09-30: GPT-6.1 Sol added; Claude Haiku 5.5 added 2026-10-08; baseline moved to Claude Sonnet 5.5 2026-10-08). `registry` is a ModelRegistry (packages/contracts/schemas/model-registry.schema.json) and validates with ModelRegistryContract. `sources` maps every sourceId and tariff.sourceId to a URL and fetch date; `entryNotes` (keyed provider/modelId) carries asOf and the facts the schema has no field for. Health is unknown, accountEligibility is empty and every entry is unevaluated: nothing here is eligible for automated routing until an account check and a calibration release record it.",
   "registry": {
     "schemaVersion": "1.0",
-    "snapshotId": "research-proposal-2026-10-08",
-    "fetchedOn": "2026-10-08T00:00:00Z",
-    "baselineModelId": "claude-sonnet-5-5",
+    "snapshotId": "research-proposal-2026-12-24",
+    "fetchedOn": "2026-12-24T00:00:00Z",
+    "baselineModelId": "claude-sonnet-5-6",
     "entries": [
+      {
+        "provider": "anthropic",
+        "modelId": "claude-fable-5-2",
+        "family": "fable",
+        "displayName": "Fable 5.2",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "adaptive-thinking",
+          "thinking-always-on",
+          "effort",
+          "per-message-effort"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "high",
+        "effortSwitch": {
+          "keepsCache": true,
+          "betaHeader": "mid-conversation-output-config-2026-07-01",
+          "platforms": [
+            "claude-api"
+          ]
+        },
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "anthropic-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-09T00:00:00Z",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 10,
+          "cacheWrite1hPerMillion": 16,
+          "sourceId": "S28",
+          "inputMicroUsdPerMillion": 8000000,
+          "outputMicroUsdPerMillion": 40000000,
+          "cacheReadMicroUsdPerMillion": 200000,
+          "cacheWriteMicroUsdPerMillion": 10000000,
+          "cacheWrite1hMicroUsdPerMillion": 16000000,
+          "storageMicroUsdPerMillionHour": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-09T00:00:00Z",
+          "retirementNotBefore": "2027-11-09T00:00:00Z",
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ANT-DEPREC"
+        },
+        "dataGovernance": {
+          "zdrEligible": false,
+          "requiredRetentionDays": 30,
+          "sourceId": "ANT-RETENTION"
+        },
+        "cache": {
+          "mode": "explicit",
+          "ttls": [
+            "5m",
+            "1h"
+          ],
+          "minTokens": null,
+          "perModel": true
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "S26",
+          "S27",
+          "S28",
+          "ANT-DEPREC",
+          "ANT-EFFORT",
+          "ANT-RETENTION"
+        ]
+      },
+      {
+        "provider": "anthropic",
+        "modelId": "claude-sonnet-5-6",
+        "family": "sonnet",
+        "displayName": "Sonnet 5.6",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "adaptive-thinking",
+          "thinking-always-on",
+          "effort",
+          "per-message-effort"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "effortSwitch": {
+          "keepsCache": true,
+          "betaHeader": "mid-conversation-output-config-2026-07-01",
+          "platforms": [
+            "claude-api"
+          ]
+        },
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "anthropic-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-21T00:00:00Z",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.1,
+          "cacheWritePerMillion": 2.5,
+          "cacheWrite1hPerMillion": 4,
+          "sourceId": "S28",
+          "inputMicroUsdPerMillion": 2000000,
+          "outputMicroUsdPerMillion": 10000000,
+          "cacheReadMicroUsdPerMillion": 100000,
+          "cacheWriteMicroUsdPerMillion": 2500000,
+          "cacheWrite1hMicroUsdPerMillion": 4000000,
+          "storageMicroUsdPerMillionHour": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-12-21T00:00:00Z",
+          "retirementNotBefore": "2027-12-21T00:00:00Z",
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ANT-DEPREC"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "ANT-RETENTION"
+        },
+        "cache": {
+          "mode": "explicit",
+          "ttls": [
+            "5m",
+            "1h"
+          ],
+          "minTokens": null,
+          "perModel": true
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "S26",
+          "S27",
+          "S28",
+          "ANT-DEPREC",
+          "ANT-EFFORT",
+          "ANT-RETENTION"
+        ]
+      },
+      {
+        "provider": "anthropic",
+        "modelId": "claude-opus-5-6",
+        "family": "opus",
+        "displayName": "Opus 5.6",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "adaptive-thinking",
+          "thinking-always-on",
+          "effort",
+          "per-message-effort"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "effortSwitch": {
+          "keepsCache": true,
+          "betaHeader": "mid-conversation-output-config-2026-07-01",
+          "platforms": [
+            "claude-api"
+          ]
+        },
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "anthropic-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-21T00:00:00Z",
+          "inputPerMillion": 4,
+          "outputPerMillion": 20,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 5,
+          "cacheWrite1hPerMillion": 8,
+          "sourceId": "S28",
+          "inputMicroUsdPerMillion": 4000000,
+          "outputMicroUsdPerMillion": 20000000,
+          "cacheReadMicroUsdPerMillion": 200000,
+          "cacheWriteMicroUsdPerMillion": 5000000,
+          "cacheWrite1hMicroUsdPerMillion": 8000000,
+          "storageMicroUsdPerMillionHour": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-12-21T00:00:00Z",
+          "retirementNotBefore": "2027-12-21T00:00:00Z",
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ANT-DEPREC"
+        },
+        "dataGovernance": {
+          "zdrEligible": false,
+          "requiredRetentionDays": 30,
+          "sourceId": "ANT-RETENTION"
+        },
+        "cache": {
+          "mode": "explicit",
+          "ttls": [
+            "5m",
+            "1h"
+          ],
+          "minTokens": null,
+          "perModel": true
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "S26",
+          "S27",
+          "S28",
+          "ANT-DEPREC",
+          "ANT-EFFORT",
+          "ANT-RETENTION"
+        ]
+      },
       {
         "provider": "anthropic",
         "modelId": "claude-opus-5-5",
@@ -73,7 +343,7 @@
         "provider": "anthropic",
         "modelId": "claude-fable-5-1",
         "family": "fable",
-        "displayName": "Claude Fable 5.1",
+        "displayName": "Fable 5.1",
         "capabilities": [
           "text",
           "vision",
@@ -81,13 +351,10 @@
           "structured-output",
           "code",
           "prompt-caching",
-          "batch",
           "adaptive-thinking",
           "thinking-always-on",
           "effort",
-          "per-message-effort",
-          "mid-conversation-system",
-          "inference-geo"
+          "per-message-effort"
         ],
         "contextTokens": 1000000,
         "maxOutputTokens": 128000,
@@ -98,43 +365,75 @@
           "xhigh",
           "max"
         ],
+        "defaultEffort": "high",
+        "effortSwitch": {
+          "keepsCache": true,
+          "betaHeader": "mid-conversation-output-config-2026-07-01",
+          "platforms": [
+            "claude-api"
+          ]
+        },
         "regions": [
-          "global",
-          "us"
+          "global"
         ],
         "health": "unknown",
         "tariff": {
-          "version": "anthropic-2026-10-08",
+          "version": "anthropic-2026-12-24",
           "currency": "USD",
-          "effectiveAt": "2026-09-26T00:00:00Z",
+          "effectiveAt": "2026-09-01T00:00:00Z",
           "inputPerMillion": 10,
           "outputPerMillion": 50,
           "cacheReadPerMillion": 0.25,
           "cacheWritePerMillion": 12.5,
-          "sourceId": "ANT-PRICING"
+          "cacheWrite1hPerMillion": 20,
+          "sourceId": "S28",
+          "inputMicroUsdPerMillion": 10000000,
+          "outputMicroUsdPerMillion": 50000000,
+          "cacheReadMicroUsdPerMillion": 250000,
+          "cacheWriteMicroUsdPerMillion": 12500000,
+          "cacheWrite1hMicroUsdPerMillion": 20000000,
+          "storageMicroUsdPerMillionHour": null
+        },
+        "lifecycle": {
+          "status": "legacy",
+          "releasedOn": "2026-09-01T00:00:00Z",
+          "retirementNotBefore": "2027-09-01T00:00:00Z",
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ANT-DEPREC"
+        },
+        "dataGovernance": {
+          "zdrEligible": false,
+          "requiredRetentionDays": 30,
+          "sourceId": "ANT-RETENTION"
+        },
+        "cache": {
+          "mode": "explicit",
+          "ttls": [
+            "5m",
+            "1h"
+          ],
+          "minTokens": null,
+          "perModel": true
         },
         "accountEligibility": [],
         "evaluationSliceIds": [],
         "evaluationVersion": "unevaluated",
         "discoveredVia": "vendor-docs",
         "sourceIds": [
-          "ANT-MODELS",
-          "ANT-PRICING",
+          "S26",
+          "S27",
+          "S28",
           "ANT-DEPREC",
-          "ANT-CACHE",
           "ANT-EFFORT",
-          "ANT-FABLE51",
-          "ANT-NEWS-FABLE51",
-          "ANT-RETENTION",
-          "ANT-THINK",
-          "ANT-RELNOTES"
+          "ANT-RETENTION"
         ]
       },
       {
         "provider": "anthropic",
         "modelId": "claude-sonnet-5-5",
         "family": "sonnet",
-        "displayName": "Claude Sonnet 5.5",
+        "displayName": "Sonnet 5.5",
         "capabilities": [
           "text",
           "vision",
@@ -142,13 +441,9 @@
           "structured-output",
           "code",
           "prompt-caching",
-          "batch",
           "adaptive-thinking",
           "effort",
-          "per-message-effort",
-          "mid-conversation-system",
-          "inference-geo",
-          "zdr"
+          "per-message-effort"
         ],
         "contextTokens": 1000000,
         "maxOutputTokens": 128000,
@@ -159,36 +454,68 @@
           "xhigh",
           "max"
         ],
+        "defaultEffort": "high",
+        "effortSwitch": {
+          "keepsCache": true,
+          "betaHeader": "mid-conversation-output-config-2026-07-01",
+          "platforms": [
+            "claude-api"
+          ]
+        },
         "regions": [
-          "global",
-          "us"
+          "global"
         ],
         "health": "unknown",
         "tariff": {
-          "version": "anthropic-2026-10-08",
+          "version": "anthropic-2026-12-24",
           "currency": "USD",
           "effectiveAt": "2026-09-28T00:00:00Z",
           "inputPerMillion": 2,
           "outputPerMillion": 10,
           "cacheReadPerMillion": 0.1,
           "cacheWritePerMillion": 2.5,
-          "sourceId": "ANT-PRICING"
+          "cacheWrite1hPerMillion": 4,
+          "sourceId": "S28",
+          "inputMicroUsdPerMillion": 2000000,
+          "outputMicroUsdPerMillion": 10000000,
+          "cacheReadMicroUsdPerMillion": 100000,
+          "cacheWriteMicroUsdPerMillion": 2500000,
+          "cacheWrite1hMicroUsdPerMillion": 4000000,
+          "storageMicroUsdPerMillionHour": null
+        },
+        "lifecycle": {
+          "status": "legacy",
+          "releasedOn": "2026-09-28T00:00:00Z",
+          "retirementNotBefore": "2027-09-28T00:00:00Z",
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ANT-DEPREC"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "ANT-RETENTION"
+        },
+        "cache": {
+          "mode": "explicit",
+          "ttls": [
+            "5m",
+            "1h"
+          ],
+          "minTokens": null,
+          "perModel": true
         },
         "accountEligibility": [],
         "evaluationSliceIds": [],
         "evaluationVersion": "unevaluated",
         "discoveredVia": "vendor-docs",
         "sourceIds": [
-          "ANT-MODELS",
-          "ANT-PRICING",
+          "S26",
+          "S27",
+          "S28",
           "ANT-DEPREC",
           "ANT-EFFORT",
-          "ANT-RETENTION",
-          "ANT-SONNET55",
-          "ANT-SONNET55-NEW",
-          "ANT-NEWS-SONNET55",
-          "CC-MODEL-CONFIG",
-          "CC-CHANGELOG"
+          "ANT-RETENTION"
         ]
       },
       {
@@ -577,6 +904,511 @@
       },
       {
         "provider": "openai",
+        "modelId": "gpt-6.1-terra",
+        "family": "gpt-6.1",
+        "displayName": "GPT-6.1 Terra",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "reasoning-effort",
+          "fast-mode",
+          "explicit-cache"
+        ],
+        "contextTokens": 1050000,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "openai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-10-26T00:00:00Z",
+          "inputPerMillion": 1,
+          "outputPerMillion": 5,
+          "cacheReadPerMillion": 0.05,
+          "cacheWritePerMillion": 1.25,
+          "sourceId": "OAI-PRICING",
+          "tiers": [
+            {
+              "aboveInputTokens": 272000,
+              "inputMultiplier": 2,
+              "outputMultiplier": 1.5,
+              "cacheMultiplier": 2
+            }
+          ],
+          "inputMicroUsdPerMillion": 1000000,
+          "outputMicroUsdPerMillion": 5000000,
+          "cacheReadMicroUsdPerMillion": 50000,
+          "cacheWriteMicroUsdPerMillion": 1250000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-10-26T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "OAI-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "OAI-DATA",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 30,
+              "location": null,
+              "reasonCode": "API_NO_TRAINING",
+              "sourceId": "OAI-DATA"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            },
+            {
+              "signIn": "workspace",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            }
+          ]
+        },
+        "cache": {
+          "mode": "both",
+          "ttls": [
+            "30m"
+          ],
+          "minTokens": 1024,
+          "perModel": true
+        },
+        "harnessModels": [
+          {
+            "harness": "codex",
+            "id": "gpt-6.1-terra",
+            "effortVia": "config",
+            "defaultEffort": "low"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "OAI-PRICING",
+          "OAI-MODELS",
+          "OAI-CACHE",
+          "OAI-REASONING",
+          "OAI-M-gpt-6.1-terra",
+          "OAI-CHANGELOG",
+          "CODEX-CHANGELOG",
+          "CODEX-MODELS",
+          "OAI-DEPRECATIONS"
+        ]
+      },
+      {
+        "provider": "openai",
+        "modelId": "gpt-6.2-sol",
+        "family": "gpt-6.2",
+        "displayName": "GPT-6.2 Sol",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "reasoning-effort",
+          "fast-mode",
+          "explicit-cache"
+        ],
+        "contextTokens": 1050000,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "regions": [
+          "global",
+          "us",
+          "eu"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "openai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-17T00:00:00Z",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.1,
+          "cacheWritePerMillion": 2.5,
+          "sourceId": "OAI-PRICING",
+          "tiers": [
+            {
+              "aboveInputTokens": 272000,
+              "inputMultiplier": 2,
+              "outputMultiplier": 1.5,
+              "cacheMultiplier": 2
+            }
+          ],
+          "inputMicroUsdPerMillion": 2000000,
+          "outputMicroUsdPerMillion": 10000000,
+          "cacheReadMicroUsdPerMillion": 100000,
+          "cacheWriteMicroUsdPerMillion": 2500000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-17T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "OAI-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "OAI-DATA",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 30,
+              "location": null,
+              "reasonCode": "API_NO_TRAINING",
+              "sourceId": "OAI-DATA"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            },
+            {
+              "signIn": "workspace",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            }
+          ]
+        },
+        "cache": {
+          "mode": "both",
+          "ttls": [
+            "30m"
+          ],
+          "minTokens": 1024,
+          "perModel": true
+        },
+        "harnessModels": [
+          {
+            "harness": "codex",
+            "id": "gpt-6.2-sol",
+            "effortVia": "config",
+            "defaultEffort": "low"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "OAI-PRICING",
+          "OAI-MODELS",
+          "OAI-CACHE",
+          "OAI-REASONING",
+          "OAI-M-gpt-6.2-sol",
+          "OAI-CHANGELOG",
+          "CODEX-CHANGELOG",
+          "CODEX-MODELS",
+          "OAI-DEPRECATIONS"
+        ]
+      },
+      {
+        "provider": "openai",
+        "modelId": "gpt-6.2-astra",
+        "family": "gpt-6.2",
+        "displayName": "GPT-6.2 Astra",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "reasoning-effort",
+          "fast-mode",
+          "explicit-cache"
+        ],
+        "contextTokens": 1050000,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "openai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-17T00:00:00Z",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.4,
+          "cacheWritePerMillion": 10,
+          "sourceId": "OAI-PRICING",
+          "tiers": [
+            {
+              "aboveInputTokens": 272000,
+              "inputMultiplier": 2,
+              "outputMultiplier": 1.5,
+              "cacheMultiplier": 2
+            }
+          ],
+          "inputMicroUsdPerMillion": 8000000,
+          "outputMicroUsdPerMillion": 40000000,
+          "cacheReadMicroUsdPerMillion": 400000,
+          "cacheWriteMicroUsdPerMillion": 10000000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-17T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "OAI-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "OAI-DATA",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 30,
+              "location": null,
+              "reasonCode": "API_NO_TRAINING",
+              "sourceId": "OAI-DATA"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            },
+            {
+              "signIn": "workspace",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            }
+          ]
+        },
+        "cache": {
+          "mode": "both",
+          "ttls": [
+            "30m"
+          ],
+          "minTokens": 1024,
+          "perModel": true
+        },
+        "harnessModels": [
+          {
+            "harness": "codex",
+            "id": "gpt-6.2-astra",
+            "effortVia": "config",
+            "defaultEffort": "low"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "OAI-PRICING",
+          "OAI-MODELS",
+          "OAI-CACHE",
+          "OAI-REASONING",
+          "OAI-M-gpt-6.2-astra",
+          "OAI-CHANGELOG",
+          "CODEX-CHANGELOG",
+          "CODEX-MODELS",
+          "OAI-DEPRECATIONS"
+        ]
+      },
+      {
+        "provider": "openai",
+        "modelId": "gpt-6.3-astra",
+        "family": "gpt-6.3",
+        "displayName": "GPT-6.3 Astra",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "reasoning-effort",
+          "fast-mode",
+          "explicit-cache"
+        ],
+        "contextTokens": 1050000,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "defaultEffort": "medium",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "openai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-11T00:00:00Z",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.4,
+          "cacheWritePerMillion": 10,
+          "sourceId": "OAI-PRICING",
+          "tiers": [
+            {
+              "aboveInputTokens": 272000,
+              "inputMultiplier": 2,
+              "outputMultiplier": 1.5,
+              "cacheMultiplier": 2
+            }
+          ],
+          "inputMicroUsdPerMillion": 8000000,
+          "outputMicroUsdPerMillion": 40000000,
+          "cacheReadMicroUsdPerMillion": 400000,
+          "cacheWriteMicroUsdPerMillion": 10000000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-12-11T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "OAI-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "OAI-DATA",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 30,
+              "location": null,
+              "reasonCode": "API_NO_TRAINING",
+              "sourceId": "OAI-DATA"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            },
+            {
+              "signIn": "workspace",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            }
+          ]
+        },
+        "cache": {
+          "mode": "both",
+          "ttls": [
+            "30m"
+          ],
+          "minTokens": 1024,
+          "perModel": true
+        },
+        "harnessModels": [
+          {
+            "harness": "codex",
+            "id": "gpt-6.3-astra",
+            "effortVia": "config",
+            "defaultEffort": "low"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "OAI-PRICING",
+          "OAI-MODELS",
+          "OAI-CACHE",
+          "OAI-REASONING",
+          "OAI-M-gpt-6.3-astra",
+          "OAI-CHANGELOG",
+          "CODEX-CHANGELOG",
+          "CODEX-MODELS",
+          "OAI-DEPRECATIONS"
+        ]
+      },
+      {
+        "provider": "openai",
         "modelId": "gpt-6-astra",
         "family": "gpt-6",
         "displayName": "GPT-6 Astra",
@@ -858,14 +1690,74 @@
         ],
         "health": "unknown",
         "tariff": {
-          "version": "openai-2026-09-26",
+          "version": "openai-2026-12-24",
           "currency": "USD",
-          "effectiveAt": "2026-09-26T00:00:00Z",
-          "inputPerMillion": 4,
-          "outputPerMillion": 20,
-          "cacheReadPerMillion": 0.4,
-          "cacheWritePerMillion": 5,
-          "sourceId": "OAI-PRICING"
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 5,
+          "outputPerMillion": 30,
+          "cacheReadPerMillion": 0.5,
+          "cacheWritePerMillion": 6.25,
+          "sourceId": "OAI-PRICING",
+          "tiers": [
+            {
+              "aboveInputTokens": 272000,
+              "inputMultiplier": 2,
+              "outputMultiplier": 1.5,
+              "cacheMultiplier": 2
+            }
+          ],
+          "inputMicroUsdPerMillion": 5000000,
+          "outputMicroUsdPerMillion": 30000000,
+          "cacheReadMicroUsdPerMillion": 500000,
+          "cacheWriteMicroUsdPerMillion": 6250000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-07-09T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "OAI-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "OAI-DATA",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 30,
+              "location": null,
+              "reasonCode": "API_NO_TRAINING",
+              "sourceId": "OAI-DATA"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            },
+            {
+              "signIn": "workspace",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "WORKSPACE_SETTINGS_APPLY",
+              "sourceId": "CODEX-AUTH"
+            }
+          ]
+        },
+        "cache": {
+          "mode": "both",
+          "ttls": [
+            "30m"
+          ],
+          "minTokens": 1024,
+          "perModel": true
         },
         "accountEligibility": [],
         "evaluationSliceIds": [],
@@ -878,15 +1770,7 @@
           "OAI-REASONING",
           "OAI-M-gpt-5.6-sol",
           "OAI-CHANGELOG"
-        ],
-        "lifecycle": {
-          "status": "active",
-          "releasedOn": "2026-07-09T00:00:00Z",
-          "retirementNotBefore": null,
-          "retiresOn": null,
-          "replacementModelId": null,
-          "sourceId": "OAI-CHANGELOG"
-        }
+        ]
       },
       {
         "provider": "openai",
@@ -1270,6 +2154,488 @@
       },
       {
         "provider": "google",
+        "modelId": "gemini-helium",
+        "family": "gemini-4",
+        "displayName": "Gemini Helium",
+        "capabilities": [
+          "text",
+          "vision",
+          "audio-input",
+          "video-input",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "thinking-level",
+          "thought-signatures",
+          "zdr"
+        ],
+        "contextTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "effortLevels": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "defaultEffort": "high",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "google-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-18T00:00:00Z",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 7.5,
+          "cacheReadPerMillion": 0.075,
+          "cacheWritePerMillion": 1.5,
+          "sourceId": "GOO-PRICING",
+          "inputMicroUsdPerMillion": 1500000,
+          "outputMicroUsdPerMillion": 7500000,
+          "cacheReadMicroUsdPerMillion": 75000,
+          "cacheWriteMicroUsdPerMillion": 1500000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-12-18T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "GOO-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "GOO-TERMS",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "PAID_TIER_NO_TRAINING",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "unpaid",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "UNPAID_TIER_TRAINS_OUTSIDE_EEA_CH_UK",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "ANTIGRAVITY_COLLECTION_ON_BY_DEFAULT",
+              "sourceId": "AGY-FAQ"
+            }
+          ]
+        },
+        "harnessModels": [
+          {
+            "harness": "antigravity",
+            "id": "gemini-helium-high",
+            "effortVia": "model-name",
+            "efforts": {
+              "low": "gemini-helium-low",
+              "medium": "gemini-helium-medium",
+              "high": "gemini-helium-high",
+              "xhigh": "gemini-helium-xhigh"
+            },
+            "effortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh"
+            ],
+            "defaultEffort": "high"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "GOO-MODELS",
+          "GOO-PRICING",
+          "GOO-THINK",
+          "GOO-CACHE",
+          "GOO-CHANGELOG",
+          "GOO-M-gemini-helium",
+          "AGY-MODELS"
+        ]
+      },
+      {
+        "provider": "google",
+        "modelId": "gemini-4-hydrogen",
+        "family": "gemini-4",
+        "displayName": "Gemini 4 Hydrogen",
+        "capabilities": [
+          "text",
+          "vision",
+          "audio-input",
+          "video-input",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "thinking-level",
+          "thought-signatures",
+          "zdr"
+        ],
+        "contextTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "defaultEffort": "high",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "google-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-12T00:00:00Z",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 7.5,
+          "cacheReadPerMillion": 0.075,
+          "cacheWritePerMillion": 1.5,
+          "sourceId": "GOO-PRICING",
+          "scheduled": [
+            {
+              "effectiveAt": "2027-01-12T00:00:00Z",
+              "inputPerMillion": 1.5,
+              "outputPerMillion": 7.5,
+              "cacheReadPerMillion": 0.075,
+              "cacheWritePerMillion": 1.875,
+              "sourceId": "GOO-PRICING",
+              "inputMicroUsdPerMillion": 1500000,
+              "outputMicroUsdPerMillion": 7500000,
+              "cacheReadMicroUsdPerMillion": 75000,
+              "cacheWriteMicroUsdPerMillion": 1875000
+            }
+          ],
+          "inputMicroUsdPerMillion": 1500000,
+          "outputMicroUsdPerMillion": 7500000,
+          "cacheReadMicroUsdPerMillion": 75000,
+          "cacheWriteMicroUsdPerMillion": 1500000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-12T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "GOO-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "GOO-TERMS",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "PAID_TIER_NO_TRAINING",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "unpaid",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "UNPAID_TIER_TRAINS_OUTSIDE_EEA_CH_UK",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "ANTIGRAVITY_COLLECTION_ON_BY_DEFAULT",
+              "sourceId": "AGY-FAQ"
+            }
+          ]
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "GOO-MODELS",
+          "GOO-PRICING",
+          "GOO-THINK",
+          "GOO-CACHE",
+          "GOO-CHANGELOG",
+          "GOO-M-gemini-4-hydrogen",
+          "AGY-MODELS"
+        ]
+      },
+      {
+        "provider": "google",
+        "modelId": "gemini-4-carbon",
+        "family": "gemini-4",
+        "displayName": "Gemini 4 Carbon",
+        "capabilities": [
+          "text",
+          "vision",
+          "audio-input",
+          "video-input",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "thinking-level",
+          "thought-signatures",
+          "zdr"
+        ],
+        "contextTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "defaultEffort": "medium",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "google-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-10T00:00:00Z",
+          "inputPerMillion": 4,
+          "outputPerMillion": 20,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 4,
+          "sourceId": "GOO-PRICING",
+          "scheduled": [
+            {
+              "effectiveAt": "2027-01-12T00:00:00Z",
+              "inputPerMillion": 4,
+              "outputPerMillion": 20,
+              "cacheReadPerMillion": 0.2,
+              "cacheWritePerMillion": 5,
+              "sourceId": "GOO-PRICING",
+              "inputMicroUsdPerMillion": 4000000,
+              "outputMicroUsdPerMillion": 20000000,
+              "cacheReadMicroUsdPerMillion": 200000,
+              "cacheWriteMicroUsdPerMillion": 5000000
+            }
+          ],
+          "inputMicroUsdPerMillion": 4000000,
+          "outputMicroUsdPerMillion": 20000000,
+          "cacheReadMicroUsdPerMillion": 200000,
+          "cacheWriteMicroUsdPerMillion": 4000000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-10T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "GOO-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "GOO-TERMS",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "PAID_TIER_NO_TRAINING",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "unpaid",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "UNPAID_TIER_TRAINS_OUTSIDE_EEA_CH_UK",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "ANTIGRAVITY_COLLECTION_ON_BY_DEFAULT",
+              "sourceId": "AGY-FAQ"
+            }
+          ]
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "GOO-MODELS",
+          "GOO-PRICING",
+          "GOO-THINK",
+          "GOO-CACHE",
+          "GOO-CHANGELOG",
+          "GOO-M-gemini-4-carbon",
+          "AGY-MODELS"
+        ]
+      },
+      {
+        "provider": "google",
+        "modelId": "gemini-4-neon",
+        "family": "gemini-4",
+        "displayName": "Gemini 4 Neon",
+        "capabilities": [
+          "text",
+          "vision",
+          "audio-input",
+          "video-input",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "batch",
+          "thinking-level",
+          "thought-signatures",
+          "zdr"
+        ],
+        "contextTokens": 1048576,
+        "maxOutputTokens": 65536,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "defaultEffort": "high",
+        "regions": [
+          "global"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "google-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-11-18T00:00:00Z",
+          "inputPerMillion": 3,
+          "outputPerMillion": 15,
+          "cacheReadPerMillion": 0.15,
+          "cacheWritePerMillion": 3,
+          "sourceId": "GOO-PRICING",
+          "scheduled": [
+            {
+              "effectiveAt": "2027-01-12T00:00:00Z",
+              "inputPerMillion": 3,
+              "outputPerMillion": 15,
+              "cacheReadPerMillion": 0.15,
+              "cacheWritePerMillion": 3.75,
+              "sourceId": "GOO-PRICING",
+              "inputMicroUsdPerMillion": 3000000,
+              "outputMicroUsdPerMillion": 15000000,
+              "cacheReadMicroUsdPerMillion": 150000,
+              "cacheWriteMicroUsdPerMillion": 3750000
+            }
+          ],
+          "inputMicroUsdPerMillion": 3000000,
+          "outputMicroUsdPerMillion": 15000000,
+          "cacheReadMicroUsdPerMillion": 150000,
+          "cacheWriteMicroUsdPerMillion": 3000000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-11-18T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "GOO-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "GOO-TERMS",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "PAID_TIER_NO_TRAINING",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "unpaid",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "UNPAID_TIER_TRAINS_OUTSIDE_EEA_CH_UK",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "ANTIGRAVITY_COLLECTION_ON_BY_DEFAULT",
+              "sourceId": "AGY-FAQ"
+            }
+          ]
+        },
+        "harnessModels": [
+          {
+            "harness": "antigravity",
+            "id": "gemini-4-neon-high",
+            "effortVia": "model-name",
+            "efforts": {
+              "low": "gemini-4-neon-low",
+              "medium": "gemini-4-neon-medium",
+              "high": "gemini-4-neon-high",
+              "xhigh": "gemini-4-neon-xhigh"
+            },
+            "effortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh"
+            ],
+            "defaultEffort": "high"
+          }
+        ],
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "GOO-MODELS",
+          "GOO-PRICING",
+          "GOO-THINK",
+          "GOO-CACHE",
+          "GOO-CHANGELOG",
+          "GOO-M-gemini-4-neon",
+          "AGY-MODELS"
+        ]
+      },
+      {
+        "provider": "google",
         "modelId": "gemini-3.8-flash",
         "family": "gemini-flash",
         "displayName": "Gemini 3.8 Flash",
@@ -1351,6 +2717,7 @@
           "medium",
           "high"
         ],
+        "defaultEffort": "medium",
         "regions": [
           "global"
         ],
@@ -1363,8 +2730,84 @@
           "outputPerMillion": 3.75,
           "cacheReadPerMillion": 0.075,
           "cacheWritePerMillion": 0.75,
-          "sourceId": "GOO-PRICING"
+          "sourceId": "GOO-PRICING",
+          "scheduled": [
+            {
+              "effectiveAt": "2027-01-01T00:00:00Z",
+              "inputPerMillion": 1.5,
+              "outputPerMillion": 7.5,
+              "cacheReadPerMillion": 0.15,
+              "cacheWritePerMillion": 1.5,
+              "sourceId": "GOO-PRICING",
+              "inputMicroUsdPerMillion": 1500000,
+              "outputMicroUsdPerMillion": 7500000,
+              "cacheReadMicroUsdPerMillion": 150000,
+              "cacheWriteMicroUsdPerMillion": 1500000
+            }
+          ],
+          "inputMicroUsdPerMillion": 750000,
+          "outputMicroUsdPerMillion": 3750000,
+          "cacheReadMicroUsdPerMillion": 75000,
+          "cacheWriteMicroUsdPerMillion": 750000,
+          "cacheWrite1hMicroUsdPerMillion": null
         },
+        "lifecycle": {
+          "status": "deprecated",
+          "releasedOn": "2026-08-13T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": "gemini-3.8-flash",
+          "sourceId": "GOO-CHANGELOG"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "GOO-TERMS",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "PAID_TIER_NO_TRAINING",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "unpaid",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "UNPAID_TIER_TRAINS_OUTSIDE_EEA_CH_UK",
+              "sourceId": "GOO-TERMS"
+            },
+            {
+              "signIn": "subscription",
+              "trainsOnContent": null,
+              "retentionDays": null,
+              "location": null,
+              "reasonCode": "ANTIGRAVITY_COLLECTION_ON_BY_DEFAULT",
+              "sourceId": "AGY-FAQ"
+            }
+          ]
+        },
+        "harnessModels": [
+          {
+            "harness": "antigravity",
+            "id": "gemini-3.7-flash-medium",
+            "effortVia": "model-name",
+            "efforts": {
+              "low": "gemini-3.7-flash-low",
+              "medium": "gemini-3.7-flash-medium",
+              "high": "gemini-3.7-flash-high"
+            },
+            "effortLevels": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "defaultEffort": "medium"
+          }
+        ],
         "accountEligibility": [],
         "evaluationSliceIds": [],
         "evaluationVersion": "unevaluated",
@@ -1824,6 +3267,75 @@
       },
       {
         "provider": "moonshot",
+        "modelId": "kimi-k3.1-pro",
+        "family": "kimi",
+        "displayName": "Kimi K3.1 Pro",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "reasoning-effort",
+          "anthropic-compatible-endpoint"
+        ],
+        "contextTokens": 1048576,
+        "maxOutputTokens": 1048576,
+        "effortLevels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "defaultEffort": "max",
+        "regions": [
+          "unspecified",
+          "cn"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "moonshot-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 2,
+          "sourceId": "KIMI-PRICING",
+          "inputMicroUsdPerMillion": 2000000,
+          "outputMicroUsdPerMillion": 10000000,
+          "cacheReadMicroUsdPerMillion": 200000,
+          "cacheWriteMicroUsdPerMillion": 2000000,
+          "cacheWrite1hMicroUsdPerMillion": 4000000
+        },
+        "dataGovernance": {
+          "zdrEligible": false,
+          "requiredRetentionDays": null,
+          "sourceId": "KIMI-PRIVACY",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": "sg",
+              "reasonCode": "TRAINS_ON_CONTENT",
+              "sourceId": "KIMI-PRIVACY"
+            }
+          ]
+        },
+        "requiresProviderConsent": true,
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "KIMI-PRICING",
+          "KIMI-K31",
+          "KIMI-CC"
+        ]
+      },
+      {
+        "provider": "moonshot",
         "modelId": "kimi-k3",
         "family": "kimi",
         "displayName": "Kimi K3",
@@ -1839,12 +3351,13 @@
           "anthropic-compatible-endpoint"
         ],
         "contextTokens": 1048576,
-        "maxOutputTokens": 943718,
+        "maxOutputTokens": 1048576,
         "effortLevels": [
           "low",
           "high",
           "max"
         ],
+        "defaultEffort": "max",
         "regions": [
           "unspecified",
           "cn"
@@ -1858,8 +3371,29 @@
           "outputPerMillion": 15,
           "cacheReadPerMillion": 0.3,
           "cacheWritePerMillion": 3,
-          "sourceId": "KIMI-PRICING"
+          "sourceId": "KIMI-PRICING",
+          "inputMicroUsdPerMillion": 3000000,
+          "outputMicroUsdPerMillion": 15000000,
+          "cacheReadMicroUsdPerMillion": 300000,
+          "cacheWriteMicroUsdPerMillion": 3000000,
+          "cacheWrite1hMicroUsdPerMillion": null
         },
+        "dataGovernance": {
+          "zdrEligible": false,
+          "requiredRetentionDays": null,
+          "sourceId": "KIMI-PRIVACY",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": true,
+              "retentionDays": null,
+              "location": "sg",
+              "reasonCode": "TRAINS_ON_CONTENT",
+              "sourceId": "KIMI-PRIVACY"
+            }
+          ]
+        },
+        "requiresProviderConsent": true,
         "accountEligibility": [],
         "evaluationSliceIds": [],
         "evaluationVersion": "unevaluated",
@@ -1870,6 +3404,158 @@
           "KIMI-CC",
           "OR-KIMI",
           "MODELSDEV"
+        ]
+      },
+      {
+        "provider": "zai",
+        "modelId": "glm-5.3-flash",
+        "family": "glm",
+        "displayName": "GLM-5.3 Flash",
+        "capabilities": [
+          "text",
+          "tools",
+          "json-mode",
+          "code",
+          "prompt-caching",
+          "reasoning-effort",
+          "thinking-always-on",
+          "anthropic-compatible-endpoint"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "defaultEffort": "max",
+        "regions": [
+          "sg"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "zai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-08-26T00:00:00Z",
+          "inputPerMillion": 0.15,
+          "outputPerMillion": 0.5,
+          "cacheReadPerMillion": 0.03,
+          "cacheWritePerMillion": 0.15,
+          "sourceId": "ZAI-PRICING",
+          "inputMicroUsdPerMillion": 150000,
+          "outputMicroUsdPerMillion": 500000,
+          "cacheReadMicroUsdPerMillion": 30000,
+          "cacheWriteMicroUsdPerMillion": 150000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": "2026-08-26T00:00:00Z",
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ZAI-RELNOTES"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "ZAI-PRIVACY",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 0,
+              "location": "sg",
+              "reasonCode": "NO_CONTENT_STORED",
+              "sourceId": "ZAI-PRIVACY"
+            }
+          ]
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "ZAI-PRICING",
+          "ZAI-GLM53F",
+          "ZAI-DEVPACK",
+          "ZAI-RELNOTES"
+        ]
+      },
+      {
+        "provider": "zai",
+        "modelId": "glm-5.4",
+        "family": "glm",
+        "displayName": "GLM-5.4",
+        "capabilities": [
+          "text",
+          "tools",
+          "json-mode",
+          "code",
+          "prompt-caching",
+          "reasoning-effort",
+          "thinking-always-on",
+          "anthropic-compatible-endpoint"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "defaultEffort": "max",
+        "regions": [
+          "sg"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "zai-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 1.4,
+          "outputPerMillion": 4.4,
+          "cacheReadPerMillion": 0.26,
+          "cacheWritePerMillion": 1.4,
+          "sourceId": "ZAI-PRICING",
+          "inputMicroUsdPerMillion": 1400000,
+          "outputMicroUsdPerMillion": 4400000,
+          "cacheReadMicroUsdPerMillion": 260000,
+          "cacheWriteMicroUsdPerMillion": 1400000,
+          "cacheWrite1hMicroUsdPerMillion": null
+        },
+        "lifecycle": {
+          "status": "active",
+          "releasedOn": null,
+          "retirementNotBefore": null,
+          "retiresOn": null,
+          "replacementModelId": null,
+          "sourceId": "ZAI-RELNOTES"
+        },
+        "dataGovernance": {
+          "zdrEligible": true,
+          "requiredRetentionDays": null,
+          "sourceId": "ZAI-PRIVACY",
+          "bySignIn": [
+            {
+              "signIn": "api-key",
+              "trainsOnContent": false,
+              "retentionDays": 0,
+              "location": "sg",
+              "reasonCode": "NO_CONTENT_STORED",
+              "sourceId": "ZAI-PRIVACY"
+            }
+          ]
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "ZAI-PRICING",
+          "ZAI-GLM54",
+          "ZAI-DEVPACK",
+          "ZAI-RELNOTES"
         ]
       },
       {
@@ -2210,6 +3896,297 @@
           "MMX-HF",
           "OR-MMX"
         ]
+      },
+      {
+        "provider": "alibaba",
+        "modelId": "qwen4-max",
+        "family": "qwen",
+        "displayName": "Qwen4 Max",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "explicit-cache",
+          "reasoning-effort",
+          "thinking-toggle"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 131072,
+        "effortLevels": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "regions": [
+          "sg",
+          "cn",
+          "hk",
+          "de",
+          "us",
+          "jp"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "alibaba-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 4.5,
+          "cacheReadPerMillion": null,
+          "cacheWritePerMillion": null,
+          "sourceId": "ALI-QWEN4"
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "ALI-QWEN4"
+        ],
+        "defaultEffort": "high"
+      },
+      {
+        "provider": "alibaba",
+        "modelId": "qwen4-35b-a3b",
+        "family": "qwen",
+        "displayName": "Qwen4 35B A3B",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "explicit-cache",
+          "reasoning-effort",
+          "thinking-toggle"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 128000,
+        "effortLevels": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "regions": [
+          "sg",
+          "cn",
+          "hk",
+          "de",
+          "us",
+          "jp"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "alibaba-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 0.06,
+          "outputPerMillion": 0.36,
+          "cacheReadPerMillion": 0.003,
+          "cacheWritePerMillion": 0.075,
+          "sourceId": "ALI-QWEN4-35B"
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "ALI-QWEN4-35B"
+        ],
+        "defaultEffort": "high"
+      },
+      {
+        "provider": "alibaba",
+        "modelId": "qwen3.8-flash",
+        "family": "qwen",
+        "displayName": "Qwen3.8 Flash",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "explicit-cache",
+          "reasoning-effort",
+          "thinking-toggle"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 131072,
+        "effortLevels": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "regions": [
+          "sg",
+          "cn",
+          "hk",
+          "de",
+          "us",
+          "jp"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "alibaba-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 0.15,
+          "outputPerMillion": 0.47,
+          "cacheReadPerMillion": 0.016,
+          "cacheWritePerMillion": null,
+          "sourceId": "ALI-QWEN38F"
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "ALI-QWEN38F"
+        ],
+        "defaultEffort": "xhigh"
+      },
+      {
+        "provider": "minimax",
+        "modelId": "MiniMax-M4",
+        "family": "minimax",
+        "displayName": "MiniMax M4",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "code",
+          "prompt-caching",
+          "thinking-toggle"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 256000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "regions": [
+          "unspecified"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "minimax-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 0.8,
+          "outputPerMillion": 3.1,
+          "cacheReadPerMillion": 0.05,
+          "cacheWritePerMillion": null,
+          "sourceId": "MMX-PAYGO"
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "MMX-PAYGO"
+        ],
+        "defaultEffort": "max"
+      },
+      {
+        "provider": "minimax",
+        "modelId": "MiniMax-M3.1-Flash",
+        "family": "minimax",
+        "displayName": "MiniMax M3.1 Flash",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "code",
+          "prompt-caching",
+          "thinking-toggle"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 512000,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "regions": [
+          "unspecified"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "minimax-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 0.15,
+          "outputPerMillion": 0.6,
+          "cacheReadPerMillion": 0.015,
+          "cacheWritePerMillion": null,
+          "sourceId": "MMX-PAYGO"
+        },
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "MMX-PAYGO"
+        ],
+        "defaultEffort": "max"
+      },
+      {
+        "provider": "moonshot",
+        "modelId": "kimi-k3.2-flash",
+        "family": "kimi",
+        "displayName": "Kimi K3.2 Flash",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "structured-output",
+          "code",
+          "prompt-caching",
+          "reasoning-effort"
+        ],
+        "contextTokens": 1000000,
+        "maxOutputTokens": 1048576,
+        "effortLevels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "regions": [
+          "unspecified",
+          "cn"
+        ],
+        "health": "unknown",
+        "tariff": {
+          "version": "moonshot-2026-12-24",
+          "currency": "USD",
+          "effectiveAt": "2026-12-24T00:00:00Z",
+          "inputPerMillion": 0.3,
+          "outputPerMillion": 1.2,
+          "cacheReadPerMillion": 0.006,
+          "cacheWritePerMillion": 0.3,
+          "sourceId": "KIMI-K32F"
+        },
+        "requiresProviderConsent": true,
+        "accountEligibility": [],
+        "evaluationSliceIds": [],
+        "evaluationVersion": "unevaluated",
+        "discoveredVia": "vendor-docs",
+        "sourceIds": [
+          "KIMI-K32F"
+        ],
+        "defaultEffort": "max"
       }
     ]
   },
@@ -2230,7 +4207,7 @@
       "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
       "title": "Anthropic model deprecations",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-10-08"
+      "fetchedOn": "2026-12-24"
     },
     "ANT-CACHE": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
@@ -2242,7 +4219,7 @@
       "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
       "title": "Anthropic effort",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-10-08"
+      "fetchedOn": "2026-12-24"
     },
     "ANT-THINK": {
       "url": "https://platform.claude.com/docs/en/build-with-claude/thinking",
@@ -2260,7 +4237,7 @@
       "url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
       "title": "Anthropic API and data retention (ZDR, Covered Models)",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-10-08"
+      "fetchedOn": "2026-12-24"
     },
     "ANT-RESIDENCY": {
       "url": "https://platform.claude.com/docs/en/manage-claude/data-residency",
@@ -2350,13 +4327,13 @@
       "url": "https://developers.openai.com/api/docs/pricing",
       "title": "OpenAI API pricing",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "OAI-MODELS": {
       "url": "https://developers.openai.com/api/docs/models",
       "title": "OpenAI models",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "OAI-DEPREC": {
       "url": "https://developers.openai.com/api/docs/deprecations",
@@ -2368,13 +4345,13 @@
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "title": "OpenAI prompt caching",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "OAI-REASONING": {
       "url": "https://developers.openai.com/api/docs/guides/reasoning",
       "title": "OpenAI reasoning",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "OAI-RATE": {
       "url": "https://developers.openai.com/api/docs/guides/rate-limits",
@@ -2386,7 +4363,7 @@
       "url": "https://developers.openai.com/api/docs/guides/your-data",
       "title": "OpenAI data controls and residency",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "OAI-FAST": {
       "url": "https://developers.openai.com/api/docs/guides/fast-mode",
@@ -2398,7 +4375,7 @@
       "url": "https://learn.chatgpt.com/docs/models",
       "title": "Codex models (redirect from developers.openai.com/codex/models)",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "CODEX-CONFIG": {
       "url": "https://learn.chatgpt.com/docs/config-file/config-reference",
@@ -2407,28 +4384,28 @@
       "fetchedOn": "2026-09-26"
     },
     "GOO-MODELS": {
-      "url": "https://ai.google.dev/gemini-api/docs/models",
+      "url": "https://aistudio.google.com/docs/models",
       "title": "Gemini API models",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-26"
+      "fetchedOn": "2026-12-24"
     },
     "GOO-PRICING": {
-      "url": "https://ai.google.dev/gemini-api/docs/pricing",
+      "url": "https://aistudio.google.com/docs/pricing",
       "title": "Gemini API pricing",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "GOO-THINK": {
-      "url": "https://ai.google.dev/gemini-api/docs/thinking",
+      "url": "https://aistudio.google.com/docs/thinking",
       "title": "Gemini thinking",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "GOO-CACHE": {
-      "url": "https://ai.google.dev/gemini-api/docs/caching",
+      "url": "https://aistudio.google.com/docs/caching",
       "title": "Gemini context caching",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-26"
+      "fetchedOn": "2026-12-24"
     },
     "GOO-DEPREC": {
       "url": "https://ai.google.dev/gemini-api/docs/deprecations",
@@ -2476,7 +4453,7 @@
       "url": "https://antigravity.google/docs/models/",
       "title": "Antigravity models",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "AGY-PLANS": {
       "url": "https://antigravity.google/docs/plans/",
@@ -2596,7 +4573,7 @@
       "url": "https://platform.kimi.ai/docs/pricing/chat",
       "title": "Moonshot Kimi pricing",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "KIMI-CC": {
       "url": "https://platform.kimi.ai/docs/guide/claude-code-kimi",
@@ -2614,7 +4591,7 @@
       "url": "https://docs.z.ai/guides/overview/pricing",
       "title": "Z.ai pricing",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-27"
+      "fetchedOn": "2026-12-24"
     },
     "ZAI-GLM53": {
       "url": "https://docs.z.ai/guides/llm/glm-5.3",
@@ -3088,13 +5065,13 @@
       "url": "https://developers.openai.com/api/docs/changelog",
       "title": "OpenAI API changelog (release dates, 2026-09-25 image-encoding fix)",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "CODEX-CHANGELOG": {
       "url": "https://learn.chatgpt.com/docs/changelog",
       "title": "Codex changelog (CLI 0.156.1 and 0.157.0)",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "AZ-RETIRE": {
       "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule",
@@ -3160,7 +5137,7 @@
       "url": "https://developers.openai.com/api/docs/deprecations",
       "title": "OpenAI deprecations (no entry for any GPT-5.6, GPT-6 or GPT-6.1 model)",
       "kind": "vendor-docs",
-      "fetchedOn": "2026-09-30"
+      "fetchedOn": "2026-12-24"
     },
     "ANT-HAIKU55": {
       "url": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
@@ -3179,6 +5156,102 @@
       "title": "Claude Haiku 5.5 announcement",
       "kind": "vendor-announcement",
       "fetchedOn": "2026-10-08"
+    },
+    "ALI-QWEN4": {
+      "url": "https://www.alibabacloud.com/help/en/model-studio/qwen4-max",
+      "fetchedOn": "2026-12-24"
+    },
+    "ALI-QWEN4-35B": {
+      "url": "https://www.alibabacloud.com/help/en/model-studio/qwen4-35b-a3b",
+      "fetchedOn": "2026-12-24"
+    },
+    "ALI-QWEN38F": {
+      "url": "https://www.alibabacloud.com/help/en/model-studio/qwen3-8-flash",
+      "fetchedOn": "2026-12-24"
+    },
+    "MMX-PAYGO": {
+      "url": "https://platform.minimax.io/docs/guides/pricing-paygo",
+      "fetchedOn": "2026-12-24"
+    },
+    "MIS-LARGE4": {
+      "url": "https://docs.mistral.ai/models/mistral-large-4-0",
+      "fetchedOn": "2026-12-24"
+    },
+    "KIMI-K32F": {
+      "url": "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart",
+      "fetchedOn": "2026-12-24"
+    },
+    "S26": {
+      "url": "https://code.claude.com/docs/en/model-config",
+      "fetchedOn": "2026-12-24"
+    },
+    "S27": {
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "fetchedOn": "2026-12-24"
+    },
+    "S28": {
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "fetchedOn": "2026-12-24"
+    },
+    "OAI-M-gpt-6.3-astra": {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "fetchedOn": "2026-12-24"
+    },
+    "OAI-M-gpt-6.2-astra": {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+      "fetchedOn": "2026-12-24"
+    },
+    "OAI-M-gpt-6.2-sol": {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "fetchedOn": "2026-12-24"
+    },
+    "OAI-M-gpt-6.1-terra": {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+      "fetchedOn": "2026-12-24"
+    },
+    "GOO-CHANGELOG": {
+      "url": "https://aistudio.google.com/docs/changelog",
+      "fetchedOn": "2026-12-24"
+    },
+    "GOO-M-gemini-4-neon": {
+      "url": "https://aistudio.google.com/docs/models/gemini-4-neon",
+      "fetchedOn": "2026-12-24"
+    },
+    "GOO-TERMS": {
+      "url": "https://ai.google.dev/gemini-api/terms",
+      "fetchedOn": "2026-09-27"
+    },
+    "GOO-M-gemini-4-carbon": {
+      "url": "https://aistudio.google.com/docs/models/gemini-4-carbon",
+      "fetchedOn": "2026-12-24"
+    },
+    "GOO-M-gemini-4-hydrogen": {
+      "url": "https://aistudio.google.com/docs/models/gemini-4-hydrogen",
+      "fetchedOn": "2026-12-24"
+    },
+    "GOO-M-gemini-helium": {
+      "url": "https://aistudio.google.com/docs/models/gemini-helium",
+      "fetchedOn": "2026-12-24"
+    },
+    "ZAI-GLM54": {
+      "url": "https://docs.z.ai/guides/llm/glm-5.4",
+      "fetchedOn": "2026-12-24"
+    },
+    "ZAI-PRIVACY": {
+      "url": "https://docs.z.ai/legal-agreement/privacy-policy",
+      "fetchedOn": "2026-12-24"
+    },
+    "ZAI-GLM53F": {
+      "url": "https://docs.z.ai/guides/llm/glm-5.3-flash",
+      "fetchedOn": "2026-12-24"
+    },
+    "KIMI-PRIVACY": {
+      "url": "https://platform.kimi.ai/docs/agreement/userprivacy",
+      "fetchedOn": "2026-09-27"
+    },
+    "KIMI-K31": {
+      "url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart",
+      "fetchedOn": "2026-12-24"
     }
   },
   "entryNotes": {
@@ -4724,19 +6797,19 @@
       "latency": {
         "low": {
           "outputTokensPerSecond": 57.4,
-          "ttftSeconds": 7.0
+          "ttftSeconds": 7
         },
         "medium": {
           "outputTokensPerSecond": 68.3,
           "ttftSeconds": 22.3
         },
         "high": {
-          "outputTokensPerSecond": 66.0,
+          "outputTokensPerSecond": 66,
           "ttftSeconds": 39.4
         },
         "xhigh": {
-          "outputTokensPerSecond": 72.0,
-          "ttftSeconds": 37.0
+          "outputTokensPerSecond": 72,
+          "ttftSeconds": 37
         },
         "sourceId": "IND-AA-MODELS"
       }
@@ -4782,6 +6855,46 @@
         "ttftSeconds": 1,
         "sourceId": "IND-AA-MODELS"
       }
+    },
+    "anthropic/claude-opus-5-6": {
+      "asOf": "2026-12-24",
+      "released": "2026-12-21",
+      "retirement": "not sooner than 2027-12-21",
+      "defaultEffort": "medium",
+      "dataRetention": "Covered Model: 30 days",
+      "minClaudeCode": "2.1.354"
+    },
+    "anthropic/claude-sonnet-5-6": {
+      "asOf": "2026-12-24",
+      "released": "2026-12-21",
+      "retirement": "not sooner than 2027-12-21",
+      "defaultEffort": "medium",
+      "minClaudeCode": "2.1.354"
+    },
+    "anthropic/claude-fable-5-2": {
+      "asOf": "2026-12-24",
+      "released": "2026-11-09",
+      "retirement": "not sooner than 2027-11-09",
+      "defaultEffort": "high",
+      "dataRetention": "Covered Model: 30 days",
+      "minClaudeCode": "2.1.321"
+    },
+    "alibaba/qwen4-max": {
+      "asOf": "2026-12-24",
+      "cachedInput": "unconfirmed: the page shows no cache unit price"
+    },
+    "moonshot/kimi-k3.2-flash": {
+      "asOf": "2026-12-24",
+      "availability": "contact sales; not generally available",
+      "released": "unconfirmed"
+    },
+    "minimax/MiniMax-M4": {
+      "asOf": "2026-12-24",
+      "terms": "terms effective 2026-12-20 allow use of content to improve the services; no API opt-out found"
+    },
+    "mistral/mistral-large-4": {
+      "asOf": "2026-12-24",
+      "notEntered": "max output unconfirmed, so no registry entry; 1M context, $0.70/$2.10, cache read $0.07, released 2026-10-05"
     }
   }
 }

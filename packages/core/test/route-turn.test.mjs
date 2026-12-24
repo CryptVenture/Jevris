@@ -87,7 +87,7 @@ test('OD-4 and R17: another provider needs its consent; the session baseline pic
 });
 
 test('Kilo and OpenCode use the session\'s own model and provider as the baseline: a GPT or Gemini session never falls back to the registry\'s Claude Code default (2026-10-08)', () => {
-  assert.equal(R.baselineModelId, 'claude-sonnet-5-5', 'the registry-wide fallback moved to Sonnet 5.5; it is used only when the session model is unknown');
+  assert.equal(R.baselineModelId, 'claude-sonnet-5-6', 'the registry-wide fallback moved to Sonnet 5.6; it is used only when the session model is unknown');
   for (const harness of ['opencode', 'kilocode']) {
     // A GPT session reads and writes only the key of its own model, never the Sonnet 5.5 key or the bare (Opus 5.5) key.
     const gptKey = learningSliceKey(SLICE, 'gpt-6-sol', R);

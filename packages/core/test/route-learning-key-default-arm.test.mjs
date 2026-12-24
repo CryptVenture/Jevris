@@ -19,8 +19,8 @@ import * as core from '../dist/index.js';
 const NOW = '2026-09-26T00:00:00Z';
 const SLICE = 'bounded-edit';
 const OPUS = 'claude-opus-5-5';
-const OLD_SOL = 'gpt-6-sol';
-const NEW_SOL = 'gpt-6.1-sol';
+const OLD_SOL = 'gpt-6.1-sol';
+const NEW_SOL = 'gpt-6.3-astra';
 const LUNA = 'gpt-6-luna';
 const OLD_KEY = `${SLICE}::${OLD_SOL}`;
 const NEW_KEY = `${SLICE}::${NEW_SOL}`;
@@ -84,10 +84,10 @@ test('a learning key names its own baseline: the model after the separator, noth
     const key = learningSliceKey(SLICE, row.baselineModelId);
     assert.equal(core.keyBaselineOf(key) ?? core.BARE_KEY_BASELINE, row.baselineModelId, `${row.harness} -> ${key}`);
   }
-  // The bare key stays Opus 5.5 even though the registry baseline moved to Sonnet 5.5: old state is kept, and Claude Code learns afresh.
-  assert.equal(BUNDLED_MODEL_REGISTRY.baselineModelId, 'claude-sonnet-5-5');
+  // The bare key stays Opus 5.5 even though the registry baseline moved to Sonnet 5.6: old state is kept, and Claude Code learns afresh.
+  assert.equal(BUNDLED_MODEL_REGISTRY.baselineModelId, 'claude-sonnet-5-6');
   assert.equal(learningSliceKey(SLICE, OPUS), SLICE);
-  assert.equal(learningSliceKey(SLICE, 'claude-sonnet-5-5'), `${SLICE}::claude-sonnet-5-5`);
+  assert.equal(learningSliceKey(SLICE, 'claude-sonnet-5-6'), `${SLICE}::claude-sonnet-5-6`);
   // A subagent key, and a model id that carries a colon of its own.
   assert.equal(core.keyBaselineOf(`subagent:explore::${OLD_SOL}`), OLD_SOL);
   assert.equal(core.keyBaselineOf(`${SLICE}::local:tag`), 'local:tag');
@@ -140,8 +140,8 @@ test('JEV-0055: a harness named for the view reads the key of its own baseline, 
   assert.equal(codex.sliceId, NEW_KEY);
   assert.equal(codex.economics.defaultArmId, NEW_SOL);
   const claude = explainSliceLearning(all, SLICE, undefined, { registry: BUNDLED_MODEL_REGISTRY, harness: 'claude' });
-  assert.equal(claude.sliceId, `${SLICE}::claude-sonnet-5-5`, 'Claude Code learns afresh under its Sonnet 5.5 key');
-  assert.equal(claude.economics.defaultArmId, 'claude-sonnet-5-5');
+  assert.equal(claude.sliceId, `${SLICE}::claude-sonnet-5-6`, 'Claude Code learns afresh under its Sonnet 5.6 key');
+  assert.equal(claude.economics.defaultArmId, 'claude-sonnet-5-6');
   // A pin holds the slice on a model; the key's default arm is still the baseline its outcomes were measured against.
   const pinned = explainSliceLearning(pinSlice(all, OLD_KEY, LUNA, NOW), OLD_KEY);
   assert.equal(pinned.policy.mode, 'pinned');

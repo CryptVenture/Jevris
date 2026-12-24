@@ -85,7 +85,7 @@ function countPhase(counts: { firstTry: number; baselineFirst: number; learning:
  * The `status` view: per harness the registry's first-try and baseline models and how many of this
  * workspace's slices start on the first try, start on the baseline or are still learning. `off` for
  * the whole view when `routing.firstTry` is `baseline`, and for a harness with no first-try step
- * (Antigravity: no cheaper active model, and its stronger one is a preview). With no workspace
+ * (a baseline with no cheaper active model of its vendor). With no workspace
  * (`ws` null) the counts are zero.
  */
 export async function firstTryStatusView(input: { readonly home: string; readonly ws: WorkspaceServices | null; readonly setting: FirstTrySetting; readonly nowMs?: number }): Promise<FirstTryStatus> {

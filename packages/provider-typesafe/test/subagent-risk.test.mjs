@@ -18,7 +18,7 @@ const { HookOutcomeContract } = await import('@jevris/contracts');
 
 const NOW = Date.parse('2026-10-08T12:00:00Z');
 const HAIKU = 'claude-haiku-5-5';
-const SONNET = 'claude-sonnet-5-5';
+const SONNET = 'claude-sonnet-5-6';
 const PROMPT = 'PROMPT-TEXT-REWRITE-THE-BILLING-MODULE-5d1c';
 const DESCRIPTION = 'DESCRIPTION-TEXT-9e2a';
 const sha = (text) => createHash('sha256').update(text).digest('hex');
@@ -167,7 +167,7 @@ function agentEvent(payload, { model = 'claude-opus-5-5' } = {}) {
 }
 
 function ctx(home, envelope, { engine, mode, jevAssist, pins, traces = [], remainingMs = 2000 } = {}) {
-  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: 'rev-1', harnessVersion: '2.1.294', ...(pins === undefined ? {} : { pins }) };
+  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: 'rev-1', harnessVersion: '2.1.354', ...(pins === undefined ? {} : { pins }) };
   return {
     op: 'event', client: 'hook', scopes: ['observe'], workspace: { id: 'w-risk', root: home }, body, home, signal: new AbortController().signal,
     deadline: { budgetMs: 900, remainingMs: () => remainingMs, expired: () => false }, store: null, killSwitchStopped: false, engine, trace: (e) => traces.push(e),
@@ -291,12 +291,12 @@ test('the gates still hold: an explicit model, a pin, a model found gone, the se
   assert.equal((await run({ ...EXPLORE, requestedModel: 'opus' })).hookOutcome.kind, 'observe', 'an explicit model stands');
   assert.equal((await run(EXPLORE, { ctx: { pins: { modelPin: 'claude-opus-5', effortPin: null } } })).hookOutcome.kind, 'observe', 'a pin stands');
   assert.equal((await run(EXPLORE, { event: { model: 'haiku' } })).hookOutcome.kind, 'observe', 'the session already runs it');
-  assert.equal((await run(GENERAL, { event: { model: 'claude-sonnet-5-5' } })).hookOutcome.kind, 'observe', 'sonnet on sonnet is no change');
+  assert.equal((await run(GENERAL, { event: { model: SONNET } })).hookOutcome.kind, 'observe', 'sonnet on sonnet is no change');
   assert.equal((await run(GENERAL, { event: { model: 'claude-haiku-5-5' } })).hookOutcome.kind, 'observe', 'a default route never goes to a model that costs more than the session');
   await core.recordModelUnavailable({ home, modelId: HAIKU, reasonCode: 'MODEL_GONE', port: 'claude-api', authMode: 'api-key', source: 'provider-call', nowMs: NOW, registry: core.BUNDLED_MODEL_REGISTRY });
   assert.equal((await run(EXPLORE, { event: { model: SONNET } })).hookOutcome.kind, 'observe', 'a model found gone is never routed, whatever else is true: a Sonnet session has nothing else below it');
   // Tiered routing (2026-10-08): the rungs are the models actually available, so an Opus session with Haiku gone goes to the next one down.
-  const next = await run(EXPLORE);
+  const next = await run(EXPLORE, { event: { model: 'claude-opus-5-6' } });
   assert.deepEqual([next.hookOutcome.kind, next.hookOutcome.model], ['route', SONNET], 'Haiku gone: the cheapest rung left is Sonnet, never Haiku');
   // Kimi-style: another harness is out of scope here (Claude Code only).
   const other = agentEvent(EXPLORE);
@@ -307,23 +307,27 @@ test('the gates still hold: an explicit model, a pin, a model found gone, the se
 test('the Claude Code alias proof is its own eligibility reason, only for harness claude, anthropic, an alias family and a certified hooks.route', () => {
   const registry = core.BUNDLED_MODEL_REGISTRY;
   const eligible = (harness, certified, extra = {}) =>
-    core.modelEligibility({ registry, accountId: null, offer: null, scope: { harness, authMode: null }, harnessAlias: { certified, nowMs: NOW, harnessVersion: '2.1.294' }, ...extra }).filter((e) => e.eligible);
+    core.modelEligibility({ registry, accountId: null, offer: null, scope: { harness, authMode: null }, harnessAlias: { certified, nowMs: NOW, harnessVersion: '2.1.354' }, ...extra }).filter((e) => e.eligible);
   const claude = eligible('claude', true);
   assert.deepEqual(claude.map((e) => e.reasonCode), claude.map(() => 'HARNESS_ALIAS'));
-  // Only the model each family alias means now: Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.1, not Sonnet 5 or Haiku 4.5.
+  // Only the model each family alias means now: Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2, not an older one of a family.
   const ids = claude.map((e) => e.modelId);
-  for (const id of [HAIKU, SONNET, 'claude-opus-5-5', 'claude-fable-5-1']) assert.ok(ids.includes(id), id);
-  for (const id of ['claude-sonnet-5', 'claude-haiku-4-5-20251001', 'claude-opus-5']) assert.equal(ids.includes(id), false, id);
+  for (const id of [HAIKU, SONNET, 'claude-opus-5-6', 'claude-fable-5-2']) assert.ok(ids.includes(id), id);
+  for (const id of ['claude-sonnet-5', 'claude-sonnet-5-5', 'claude-haiku-4-5-20251001', 'claude-opus-5', 'claude-opus-5-5', 'claude-fable-5-1']) assert.equal(ids.includes(id), false, id);
   assert.ok(claude.every((e) => e.basis === 'harness-alias'));
   assert.deepEqual(eligible('claude', false), [], 'hooks.route not certified: no proof');
-  // Amended 2026-10-08: the alias proof needs a Claude Code version whose alias means the model (haiku 2.1.293, sonnet 2.1.284).
-  const at = (harnessVersion) => core.modelEligibility({ registry, accountId: null, offer: null, scope: { harness: 'claude', authMode: null }, harnessAlias: { certified: true, nowMs: NOW, harnessVersion } }).filter((e) => e.eligible).map((e) => e.modelId);
+  // Amended 2026-10-08: the alias proof needs a Claude Code version whose alias means the model (haiku 2.1.293, sonnet and opus 2.1.354).
+  const at = (harnessVersion, from = registry) => core.modelEligibility({ registry: from, accountId: null, offer: null, scope: { harness: 'claude', authMode: null }, harnessAlias: { certified: true, nowMs: NOW, harnessVersion } }).filter((e) => e.eligible).map((e) => e.modelId);
   assert.equal(at('2.1.292').includes(HAIKU), false, '2.1.292 maps haiku to Haiku 4.5');
-  assert.equal(at('2.1.292').includes(SONNET), true);
+  assert.equal(at('2.1.353').includes(SONNET), false);
+  assert.equal(at('2.1.354').includes(SONNET), true);
   for (const version of ['2.1.293', '2.1.294']) assert.equal(at(version).includes(HAIKU), true, version);
-  assert.deepEqual([at(null).includes(HAIKU), at(null).includes(SONNET), at(null).includes('claude-opus-5-5')], [false, false, true], 'an unknown version proves neither gated alias');
-  assert.equal(at('2.1.283').includes(SONNET), false);
-  assert.equal(at('2.1.292').includes('claude-opus-5-5'), true, 'a model with no table entry is unchanged');
+  assert.deepEqual([at(null).includes(HAIKU), at(null).includes(SONNET), at(null).includes('claude-opus-5-6')], [false, false, false], 'an unknown version proves no gated alias');
+  assert.deepEqual([at('2.1.353').includes('claude-opus-5-6'), at('2.1.354').includes('claude-opus-5-6')], [false, true]);
+  // A model with no table entry is unchanged: in a registry where Opus 5.5 is still the newest Opus, any version proves its alias.
+  const beforeOpus56 = { ...registry, entries: registry.entries.filter((e) => e.modelId !== 'claude-opus-5-6') };
+  assert.equal(at('2.1.292', beforeOpus56).includes('claude-opus-5-5'), true, 'a model with no table entry is unchanged');
+  assert.equal(at(null, beforeOpus56).includes('claude-opus-5-5'), true);
   for (const harness of ['codex', 'kilocode', 'opencode', 'antigravity', null]) assert.deepEqual(eligible(harness, true), [], `${String(harness)} gets no alias proof`);
   assert.deepEqual(core.locallyEligibleModels(claude), ids);
   // The refusals win: found gone, and an administrator's account check.

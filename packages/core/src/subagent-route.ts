@@ -147,7 +147,7 @@ export function subagentSliceId(subagentType: string): string | null {
  * harness. Each harness learns under its own baseline (`routeBaseline(registry, harness, null)`),
  * so the key matches the one adviseSubagentRoute reads: the bare `subagent:<type>` where that
  * baseline is Opus 5.5 (BARE_KEY_BASELINE; Claude Code until 2026-10-08), else
- * `subagent:<type>::<model>` (Claude Code now `::claude-sonnet-5-5`, Kilo and OpenCode while they
+ * `subagent:<type>::<model>` (Claude Code now `::claude-sonnet-5-6`, Kilo and OpenCode while they
  * fall back to the registry baseline, Codex, Antigravity). Null when the type is not a safe slice key.
  */
 export function subagentLearningKey(subagentType: string, harness: string, registry: ModelRegistry): string | null {
@@ -533,7 +533,7 @@ export function sessionModelRegistryId(registry: ModelRegistry, harness: string,
  * Whether `target` lists a lower input price than the session's model. The session id is resolved
  * as the harness reports it (`harnessModelRef`: a `[1m]` variant is its base model, a family alias
  * is its newest usable model), and an unknown session (no id) is read as the harness's route
- * baseline (Sonnet 5.5 on Claude Code), so a null or `[1m]` id never reads as "cheaper" by
+ * baseline (Sonnet 5.6 on Claude Code), so a null or `[1m]` id never reads as "cheaper" by
  * default. A session id that is not in the registry is not compared: the default route is a
  * cheaper model by construction and Jevris cannot price what it does not know.
  */

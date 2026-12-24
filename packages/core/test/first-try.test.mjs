@@ -43,34 +43,34 @@ function eligible(extra = {}) {
 const stats = (over) => ({ ...EMPTY_FIRST_TRY_STATS, ...over });
 const SETTLED = { nonInferiorityMargin: SETTINGS.nonInferiorityMargin, activateBelow: SETTINGS.activateBelow, deactivateAbove: SETTINGS.deactivateAbove, flapFloor: SETTINGS.flapFloor, minLocalPerArm: SETTINGS.minLocalPerArm };
 
-test('ladder: Claude Code baselines on Sonnet 5.5, starts on Haiku 5.5 and hands off to Sonnet 5.5, then Opus 5.5 (from the real registry)', () => {
+test('ladder: Claude Code baselines on Sonnet 5.6, starts on Haiku 5.5 and hands off to Sonnet 5.6, then Opus 5.6 (from the real registry)', () => {
   const baseline = routeBaseline(REGISTRY, 'claude', null);
-  assert.equal(baseline, 'claude-sonnet-5-5');
+  assert.equal(baseline, 'claude-sonnet-5-6');
   const c = firstTryCandidate({ eligible: eligible(), baselineModelId: baseline, volume: VOLUME, overhead: OVERHEAD });
   assert.equal('none' in c, false);
-  // Owner decision 2026-10-08: Sonnet 5.5 is the baseline, so Haiku 5.5 is the only cheaper active rung of the vendor and is the first try.
+  // Owner decision 2026-12-24: Sonnet 5.6 is the baseline, so Haiku 5.5 is the only cheaper active rung of the vendor and is the first try.
   assert.equal(c.modelId, 'claude-haiku-5-5');
-  assert.equal(c.baselineModelId, 'claude-sonnet-5-5');
+  assert.equal(c.baselineModelId, 'claude-sonnet-5-6');
   assert.equal(c.chosenBy, 'newest', 'no cheaper rung shares the baseline family, and Haiku is the only one left');
-  assert.deepEqual([...c.stepUpModelIds], ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1']);
-  // Haiku 5.5 at this volume (150k input, past its 100,000-token tier) is 0.125 USD against Sonnet 5.5's 0.5 USD.
+  assert.deepEqual([...c.stepUpModelIds], ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-opus-5-5', 'claude-fable-5-2']);
+  // Haiku 5.5 at this volume (150k input, past its 100,000-token tier) is 0.125 USD against Sonnet 5.6's 0.5 USD.
   assert.ok(Math.abs(c.breakEven - 0.25) < 1e-9, `Haiku costs a quarter of Sonnet per attempt: ${c.breakEven}`);
   assert.ok(!c.ladder.some((r) => r.modelId === 'claude-haiku-4-5-20251001' && r.status === 'active'), 'a legacy model is not an active rung');
-  // The earlier Opus 5.5 baseline (an approved model, or a pre-2026-10-08 route) still lands on Sonnet 5.5, with Haiku passed over.
+  // The earlier Opus 5.5 baseline (an approved model, or a pre-2026-10-08 route) still lands on Sonnet 5.6, with Haiku passed over.
   const fromOpus = firstTryCandidate({ eligible: eligible(), baselineModelId: 'claude-opus-5-5', volume: VOLUME, overhead: OVERHEAD });
-  assert.equal(fromOpus.modelId, 'claude-sonnet-5-5');
-  assert.deepEqual([...fromOpus.stepUpModelIds], ['claude-opus-5-5', 'claude-fable-5-1']);
+  assert.equal(fromOpus.modelId, 'claude-sonnet-5-6');
+  assert.deepEqual([...fromOpus.stepUpModelIds], ['claude-opus-5-5', 'claude-fable-5-2']);
   assert.ok(Math.abs(fromOpus.breakEven - 0.5) < 1e-9, `Sonnet costs half of Opus per attempt: ${fromOpus.breakEven}`);
 });
 
-test('ladder: Codex starts on GPT-6 Luna and hands off to its baseline GPT-6.1 Sol; Antigravity has no first try (no cheaper rung, preview above)', () => {
+test('ladder: Codex starts on GPT-6.2 Sol and hands off to its baseline GPT-6.3 Astra; Antigravity starts on Gemini Helium, and a baseline with no cheaper rung has no first try', () => {
   const baseline = routeBaseline(REGISTRY, 'codex', null);
-  assert.equal(baseline, 'gpt-6.1-sol', "Codex's baseline is the registry's harnessDefaults row");
+  assert.equal(baseline, 'gpt-6.3-astra', "Codex's baseline is the registry's harnessDefaults row");
   const codex = firstTryCandidate({ eligible: eligible(), baselineModelId: baseline, volume: VOLUME, overhead: OVERHEAD });
-  assert.equal(codex.modelId, 'gpt-6-luna');
-  assert.equal(codex.baselineModelId, 'gpt-6.1-sol');
-  assert.equal(codex.chosenBy, 'newest', 'GPT-6.1 Sol is its own family, so no cheaper rung shares it: the newest cheaper release stands');
-  assert.equal(codex.stepUpModelIds[0], 'gpt-6.1-sol');
+  assert.equal(codex.modelId, 'gpt-6.2-sol');
+  assert.equal(codex.baselineModelId, 'gpt-6.3-astra');
+  assert.equal(codex.chosenBy, 'newest', 'no cheaper rung shares the Astra family: the newest cheaper release stands');
+  assert.equal(codex.stepUpModelIds[0], 'gpt-6.3-astra');
   assert.ok(!codex.stepUpModelIds.includes('gpt-6-sol'), 'GPT-6 Sol costs the same per attempt as the baseline, so it is no step up');
   assert.ok(!codex.stepUpModelIds.includes('gpt-5.6-luna'), 'only rungs dearer than the baseline are fallbacks');
   // Derived from the registry, nothing hand-listed: the step-ups are the baseline's vendor's active rungs that cost more per attempt.
@@ -82,7 +82,9 @@ test('ladder: Codex starts on GPT-6 Luna and hands off to its baseline GPT-6.1 S
   assert.deepEqual([old.modelId, old.baselineModelId, old.stepUpModelIds[0], old.chosenBy], ['gpt-6-luna', 'gpt-6-sol', 'gpt-6-sol', 'family']);
   const moved = { ...REGISTRY, harnessDefaults: REGISTRY.harnessDefaults.map((row) => (row.harness === 'codex' ? { ...row, baselineModelId: 'gpt-6-sol' } : row)) };
   assert.equal(routeBaseline(moved, 'codex', null), 'gpt-6-sol');
-  const agy = firstTryCandidate({ eligible: eligible(), baselineModelId: routeBaseline(REGISTRY, 'antigravity', null), volume: VOLUME, overhead: OVERHEAD });
+  const neon = firstTryCandidate({ eligible: eligible(), baselineModelId: routeBaseline(REGISTRY, 'antigravity', null), volume: VOLUME, overhead: OVERHEAD });
+  assert.deepEqual([neon.modelId, neon.baselineModelId, neon.stepUpModelIds[0]], ['gemini-helium', 'gemini-4-neon', 'gemini-4-neon']);
+  const agy = firstTryCandidate({ eligible: eligible(), baselineModelId: 'gemini-3.8-flash', volume: VOLUME, overhead: OVERHEAD });
   assert.deepEqual(agy, { none: true, reasonCode: 'NO_CHEAPER_RUNG' });
 });
 
@@ -165,7 +167,7 @@ test('route: only a low-risk, automated route with learning on is assigned; the 
   const ft = decideFirstTry({ ...base, random: () => 0.5 });
   assert.equal(ft.route, 'first-try');
   assert.equal(ft.reasonCode, 'FIRST_TRY');
-  assert.equal(ft.candidate.modelId, 'claude-sonnet-5-5');
+  assert.equal(ft.candidate.modelId, 'claude-sonnet-5-6');
   assert.ok(Math.abs(ft.propensity - 0.9) < 1e-9, 'control takes the 10% cap until it has 5 tasks');
   const ctl = decideFirstTry({ ...base, random: () => 0.05 });
   assert.equal(ctl.route, 'control');
@@ -180,7 +182,7 @@ test('route: only a low-risk, automated route with learning on is assigned; the 
   const held = decideFirstTry({ ...base, history: demoted, random: () => 0.5 });
   assert.equal(held.route, 'control');
   const note = firstTryNote(ft);
-  assert.equal(note.firstTryModelId, 'claude-sonnet-5-5');
+  assert.equal(note.firstTryModelId, 'claude-sonnet-5-6');
   assert.equal(note.baselineModelId, 'claude-opus-5-5');
   assert.equal(firstTryNote({ route: 'baseline', reasonCode: 'RISK_NOT_LOW' }), null);
 });

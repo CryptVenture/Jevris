@@ -13,7 +13,7 @@ import { BUNDLED_MODEL_REGISTRY, DecisionBudget, EMPTY_FIRST_TRY_HISTORY, emptyL
 const NOW = '2026-09-30T00:00:00Z';
 const SLICE = 'bounded-edit';
 const OPUS = 'claude-opus-5-5';
-const SONNET = 'claude-sonnet-5-5';
+const SONNET = 'claude-sonnet-5-6';
 const HAIKU = 'claude-haiku-5-5';
 const ACCOUNT = 'acct-1';
 const REGISTRY = {
@@ -60,7 +60,7 @@ async function route(t, { state = emptyLearningState({ workspaceId: 'ws-1', now:
   return { result, launches, queries };
 }
 
-test('a low-risk route with nothing learned starts on Haiku 5.5, names the hand-off to Sonnet 5.5, and reserves both attempts', async (t) => {
+test('a low-risk route with nothing learned starts on Haiku 5.5, names the hand-off to Sonnet 5.6, and reserves both attempts', async (t) => {
   const { result, launches, queries } = await route(t);
   assert.equal(result.launched, true, JSON.stringify(result));
   assert.equal(result.selection.modelId, HAIKU);

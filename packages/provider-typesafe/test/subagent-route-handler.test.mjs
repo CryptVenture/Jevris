@@ -57,10 +57,10 @@ async function home(t, { active = true } = {}) {
   if (active) {
     const base = core.emptyLearningState({ workspaceId: 'w-sub', now: '2026-09-27T00:00:00Z' });
     const slice = core.subagentSliceId('Explore');
-    // Claude Code's baseline is Sonnet 5.5 (2026-10-08), so its subagent slice learns under the qualified key.
+    // Claude Code's baseline is Sonnet 5.6 (2026-12-24), so its subagent slice learns under the qualified key.
     const key = core.subagentLearningKey('Explore', 'claude', core.BUNDLED_MODEL_REGISTRY);
-    assert.equal(key, `${slice}::claude-sonnet-5-5`);
-    const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: HAIKU, baselineModelId: 'claude-sonnet-5-5', baselineRate: 0.9 } }, evidence: null }] };
+    assert.equal(key, `${slice}::claude-sonnet-5-6`);
+    const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: HAIKU, baselineModelId: 'claude-sonnet-5-6', baselineRate: 0.9 } }, evidence: null }] };
     assert.equal((await core.saveLearningState(dir, state)).ok, true);
     assert.equal(core.slicePolicy(await core.loadLearningState({ home: dir, workspaceId: 'w-sub' }), key).mode, 'auto', 'the fixture state loads as active');
   }
@@ -191,15 +191,15 @@ test('R20: Codex gets a route in its own id, and OpenCode its provider/model, on
   const dir = await home(t);
   // A Codex-baseline promotion for the slice (R17 key), next to the Claude Code one.
   const slice = core.subagentSliceId('Explore');
-  const key = core.learningSliceKey(slice, 'gpt-6.1-sol', core.BUNDLED_MODEL_REGISTRY);
+  const key = core.learningSliceKey(slice, 'gpt-6.3-astra', core.BUNDLED_MODEL_REGISTRY);
   const state = await core.loadLearningState({ home: dir, workspaceId: 'w-sub' });
   const last = state.versions[state.versions.length - 1];
-  const next = { ...last, version: last.version + 1, parentVersion: last.version, sliceId: key, slices: { ...last.slices, [key]: { mode: 'auto', modelId: 'gpt-6-luna', baselineModelId: 'gpt-6.1-sol', baselineRate: 0.9 } } };
+  const next = { ...last, version: last.version + 1, parentVersion: last.version, sliceId: key, slices: { ...last.slices, [key]: { mode: 'auto', modelId: 'gpt-6-luna', baselineModelId: 'gpt-6.3-astra', baselineRate: 0.9 } } };
   assert.equal((await core.saveLearningState(dir, { ...state, versions: [...state.versions, next] })).ok, true);
   // Owner 3f090fa: the routed models have run on these harnesses (local evidence).
   assert.equal(await core.recordModelRun(dir, { harness: 'codex', authMode: 'unknown', modelId: 'gpt-6-luna', nowMs: NOW }), true);
   assert.equal(await core.recordModelRun(dir, { harness: 'opencode', authMode: 'unknown', modelId: HAIKU, nowMs: NOW }), true);
-  const codexEvent = () => ({ ...agentEvent({ subagentType: 'Explore', toolName: 'spawn_agent' }, { harness: 'codex', model: 'gpt-6.1-sol' }), toolName: 'spawn_agent' });
+  const codexEvent = () => ({ ...agentEvent({ subagentType: 'Explore', toolName: 'spawn_agent' }, { harness: 'codex', model: 'gpt-6.3-astra' }), toolName: 'spawn_agent' });
   const codexCertified = recordsCertificationSource(async () => [record(['hooks.route'], 'codex')]);
   const routed = await subscriber(codexCertified).handle(ctx(dir, codexEvent()));
   assert.deepEqual(routed.hookOutcome, { kind: 'route', model: 'gpt-6-luna' });
@@ -235,7 +235,7 @@ test('R51: an OpenCode subagent keeps the parent\'s gateway; applied only with r
   const slice = core.subagentSliceId('Plan');
   const key = core.subagentLearningKey('Plan', 'opencode', core.BUNDLED_MODEL_REGISTRY);
   const base = core.emptyLearningState({ workspaceId: 'w-sub', now: '2026-09-27T00:00:00Z' });
-  const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: 'glm-5.3', baselineModelId: 'claude-sonnet-5-5', baselineRate: 0.9 } }, evidence: null }] };
+  const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: 'glm-5.3', baselineModelId: 'claude-sonnet-5-6', baselineRate: 0.9 } }, evidence: null }] };
   assert.equal((await core.saveLearningState(dir, state)).ok, true);
   assert.ok(slice !== null);
   // OpenCode lists GLM-5.3 through OpenRouter (the offer keeps the spelling and its host).
@@ -331,7 +331,7 @@ test('JEV-0076: with hooks.route certified on a Sonnet session, a small read-onl
     const engine = { now: () => NOW, providerConfigured: false, decide: async () => { throw new Error('no Jev call expected'); }, lookup: async () => null, recordAdvice: async (input) => (recorded.push(input.specId), { ok: true, decisionId: `d-${recorded.length}` }) };
     const traces = [];
     const answer = await subscriber(certified).handle({
-      ...ctx(dir, { ...agentEvent({ subagentType: 'Explore', toolInputBytes }, { model: 'claude-sonnet-5-5' }), sessionId: `sess-${mode}-${toolInputBytes}-${n}` }, { traces, signal }),
+      ...ctx(dir, { ...agentEvent({ subagentType: 'Explore', toolInputBytes }, { model: 'claude-sonnet-5-6' }), sessionId: `sess-${mode}-${toolInputBytes}-${n}` }, { traces, signal, harnessVersion: '2.1.354' }),
       mode, engine, deadline: { remainingMs: () => 5000, expired: () => false },
     });
     return { answer, recorded, route: traces.filter((e) => e.event === 'subagent-route').map((e) => e.reasonCode) };

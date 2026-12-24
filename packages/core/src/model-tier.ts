@@ -225,17 +225,24 @@ export type TierLadderNone = { readonly none: true; readonly reasonCode: 'TIER_B
 /**
  * The ladder around a baseline from the models the caller passes as eligible (already through the router's gates).
  * Only the baseline's own provider, only `active` models (the baseline itself is kept whatever its status), never a
- * model the registry says is not zero-data-retention eligible unless it is the baseline, and only rungs at least
- * `TIER_MIN_STEP` apart from the baseline per attempt at `volume`.
+ * model the registry says is not zero-data-retention eligible unless it is the baseline or an Anthropic Opus (below),
+ * and only rungs at least `TIER_MIN_STEP` apart from the baseline per attempt at `volume`. Of two rungs at one price
+ * the newer release comes first.
+ *
+ * Owner decision 2026-12-24: Opus needs 30-day retention from 5.6, and is the step-up all the same. A
+ * zero-data-retention workspace never gets it: the router's data-retention gate has already removed it from
+ * `eligible`, and the older ZDR-eligible Opus is then the step-up. Fable stays off the ladder.
  */
 export function buildTierLadder(input: { readonly eligible: readonly RoutingModel[]; readonly baselineModelId: string; readonly volume: TokenVolume }): TierLadder | TierLadderNone {
   const rungs = ladderOf(input.eligible, input.volume);
   const baseline = rungs.find((r) => r.modelId === input.baselineModelId);
   if (baseline === undefined) return { none: true, reasonCode: 'TIER_BASELINE_NOT_ELIGIBLE' };
   const byId = new Map(input.eligible.map((m) => [m.modelId, m] as const));
-  const usable = rungs.filter((r) => r.provider === baseline.provider && r.modelId !== baseline.modelId && r.status === 'active' && byId.get(r.modelId)?.dataGovernance?.zdrEligible !== false);
-  const cheaper = usable.filter((r) => r.attemptMicroUsd * TIER_MIN_STEP <= baseline.attemptMicroUsd).sort((a, b) => b.attemptMicroUsd - a.attemptMicroUsd || (a.modelId < b.modelId ? -1 : 1));
-  const dearer = usable.filter((r) => r.attemptMicroUsd >= baseline.attemptMicroUsd * TIER_MIN_STEP).sort((a, b) => a.attemptMicroUsd - b.attemptMicroUsd || (a.modelId < b.modelId ? -1 : 1));
+  const laddered = (r: LadderRung): boolean => byId.get(r.modelId)?.dataGovernance?.zdrEligible !== false || (r.provider === 'anthropic' && r.family === 'opus');
+  const usable = rungs.filter((r) => r.provider === baseline.provider && r.modelId !== baseline.modelId && r.status === 'active' && laddered(r));
+  const newer = (a: LadderRung, b: LadderRung): number => (b.releasedOn ?? '').localeCompare(a.releasedOn ?? '') || (a.modelId < b.modelId ? -1 : 1);
+  const cheaper = usable.filter((r) => r.attemptMicroUsd * TIER_MIN_STEP <= baseline.attemptMicroUsd).sort((a, b) => b.attemptMicroUsd - a.attemptMicroUsd || newer(a, b));
+  const dearer = usable.filter((r) => r.attemptMicroUsd >= baseline.attemptMicroUsd * TIER_MIN_STEP).sort((a, b) => a.attemptMicroUsd - b.attemptMicroUsd || newer(a, b));
   const below = cheaper.slice(0, TIER_MAX_EACH_SIDE).reverse();
   const above = dearer.slice(0, TIER_MAX_EACH_SIDE);
   const rows: readonly LadderRung[] = [...below, baseline, ...above];

@@ -21,16 +21,16 @@ const NOW = Date.parse('2026-10-08T12:00:00Z');
 const ALL = REGISTRY.entries.map((e) => e.modelId);
 
 const ladderFor = (baselineModelId, models = REGISTRY.entries) => buildTierLadder({ eligible: models, baselineModelId, volume: DEFAULT_TASK_VOLUME });
-const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-5', baselineModelId: 'claude-sonnet-5-5', basis: 'tier-rule', reasonCodes: ['TIER_PROTECTED_PATH'], atMs: NOW, ...over });
+const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-6', baselineModelId: 'claude-sonnet-5-6', basis: 'tier-rule', reasonCodes: ['TIER_PROTECTED_PATH'], atMs: NOW, ...over });
 const risk = (level, subagentClass = 'read-only', source = 'rules') => ({ level, source, subagentClass });
 
 function input(over = {}) {
   return {
     harness: 'claude',
-    harnessVersion: '2.1.294',
+    harnessVersion: '2.1.354',
     subagentType: 'Explore',
     explicitModel: false,
-    sessionModel: 'claude-sonnet-5-5',
+    sessionModel: 'claude-sonnet-5-6',
     pins: { modelPin: null, effortPin: null },
     registry: REGISTRY,
     nowMs: NOW,
@@ -52,7 +52,7 @@ test('memo: ten minutes, newest wins, the harness slot stands in for a route tha
   assert.equal(readSessionTier('w1', 's1', NOW + 1_000), null, 'an expired memo is dropped, not revived');
   assert.equal(readSessionTier('w2', 's1', NOW), null, 'another workspace');
   // The slot: read by the harness, the newer of the two.
-  assert.equal(noteSessionTier('w1', harnessTierSlot('claude'), memo({ tier: 'baseline', targetModelId: 'claude-sonnet-5-5', atMs: NOW })), true);
+  assert.equal(noteSessionTier('w1', harnessTierSlot('claude'), memo({ tier: 'baseline', targetModelId: 'claude-sonnet-5-6', atMs: NOW })), true);
   assert.equal(readSessionTier('w1', 'other-session', NOW, 'claude').tier, 'baseline');
   assert.equal(readSessionTier('w1', 'other-session', NOW), null, 'no harness named: the slot is not read');
   assert.equal(noteSessionTier('w1', 's9', memo({ atMs: NOW + 1000 })), true);
@@ -67,25 +67,25 @@ test('memo: ten minutes, newest wins, the harness slot stands in for a route tha
 });
 
 test('the tier input: low is the cheapest rung, medium the step-down rung only when it is another rung, up only from a fresh step-up memo on the same baseline', () => {
-  const sonnet = subagentTierOf(ladderFor('claude-sonnet-5-5'), memo());
-  assert.deepEqual([sonnet.lowModelId, sonnet.midModelId, sonnet.upModelId, sonnet.sessionTier], ['claude-haiku-5-5', null, 'claude-opus-5-5', 'step-up']);
-  const opus = subagentTierOf(ladderFor('claude-opus-5-5'), null);
-  assert.deepEqual([opus.lowModelId, opus.midModelId, opus.upModelId, opus.sessionTier], ['claude-haiku-5-5', 'claude-sonnet-5-5', null, null], 'an Opus session: Haiku below, Sonnet as the step-down rung; Fable is never a rung');
+  const sonnet = subagentTierOf(ladderFor('claude-sonnet-5-6'), memo());
+  assert.deepEqual([sonnet.lowModelId, sonnet.midModelId, sonnet.upModelId, sonnet.sessionTier], ['claude-haiku-5-5', null, 'claude-opus-5-6', 'step-up']);
+  const opus = subagentTierOf(ladderFor('claude-opus-5-6'), null);
+  assert.deepEqual([opus.lowModelId, opus.midModelId, opus.upModelId, opus.sessionTier], ['claude-haiku-5-5', 'claude-sonnet-5-6', null, null], 'an Opus session: Haiku below, Sonnet as the step-down rung; Fable is never a rung');
   // A memo judged against another baseline is not used.
-  assert.equal(subagentTierOf(ladderFor('claude-sonnet-5-5'), memo({ baselineModelId: 'claude-opus-5-5' })).upModelId, null);
+  assert.equal(subagentTierOf(ladderFor('claude-sonnet-5-6'), memo({ baselineModelId: 'claude-opus-5-6' })).upModelId, null);
   // A baseline tier memo goes nowhere.
-  assert.equal(subagentTierOf(ladderFor('claude-sonnet-5-5'), memo({ tier: 'baseline', targetModelId: 'claude-sonnet-5-5' })).upModelId, null);
+  assert.equal(subagentTierOf(ladderFor('claude-sonnet-5-6'), memo({ tier: 'baseline', targetModelId: 'claude-sonnet-5-6' })).upModelId, null);
   // No ladder, no input.
   assert.equal(subagentTierOf({ none: true, reasonCode: 'TIER_BASELINE_NOT_ELIGIBLE' }, memo()), null);
   // The memo's own target is used when it is a rung above the baseline, else the nearest.
-  const gpt = subagentTierOf(ladderFor('gpt-6.1-sol', REGISTRY.entries.filter((e) => e.provider === 'openai')), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6-astra' }));
-  assert.equal(gpt.upModelId, 'gpt-6-astra');
+  const gpt = subagentTierOf(ladderFor('gpt-6.1-sol', REGISTRY.entries.filter((e) => e.provider === 'openai')), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6.3-astra' }));
+  assert.equal(gpt.upModelId, 'gpt-6.3-astra');
   const near = subagentTierOf(ladderFor('gpt-6.1-sol', REGISTRY.entries.filter((e) => e.provider === 'openai')), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'not-a-rung' }));
   assert.equal(near.upModelId, 'gpt-5.6-sol');
 });
 
 test('Claude Code: a Sonnet session sends Explore to haiku, a very hard session sends a write-capable launch up to opus, and a read-only launch never goes up', () => {
-  const tier = subagentTierOf(ladderFor('claude-sonnet-5-5'), memo());
+  const tier = subagentTierOf(ladderFor('claude-sonnet-5-6'), memo());
   const down = adviseSubagentRoute(input({ tier, risk: risk('low') }));
   assert.deepEqual([down.outcome, down.modelId, down.alias, down.basis, down.reasonCode], ['propose', 'claude-haiku-5-5', 'haiku', 'risk-rule', 'SUBAGENT_ROUTE_RISK_RULE']);
   // The same read-only launch under a step-up session still goes down.
@@ -94,52 +94,52 @@ test('Claude Code: a Sonnet session sends Explore to haiku, a very hard session 
   // A write-capable launch (general-purpose, custom) goes up whatever the risk level says.
   for (const [subagentType, subagentClass, level] of [['general-purpose', 'general-purpose', 'high'], ['my-agent', 'custom', 'high'], ['general-purpose', 'general-purpose', 'low']]) {
     const up = adviseSubagentRoute(input({ subagentType, tier, risk: risk(level, subagentClass, level === 'low' ? 'jev' : 'rules') }));
-    assert.deepEqual([up.outcome, up.modelId, up.alias, up.basis, up.reasonCode, up.blockedReason], ['propose', 'claude-opus-5-5', 'opus', 'tier-rule-up', 'SUBAGENT_ROUTE_TIER_UP', null], `${subagentType} ${level}`);
+    assert.deepEqual([up.outcome, up.modelId, up.alias, up.basis, up.reasonCode, up.blockedReason], ['propose', 'claude-opus-5-6', 'opus', 'tier-rule-up', 'SUBAGENT_ROUTE_TIER_UP', null], `${subagentType} ${level}`);
     assert.equal(up.appliedContext, "Jevris set model opus on this one Agent call (the session's work was judged very hard by the tier rules (TIER_PROTECTED_PATH); a rules-based default, not a learned route and not a signed prior). The session model is unchanged.");
     assert.match(up.adviceContext, /^Jevris advises model: opus for this .+ subagent/);
     assert.match(up.text, /rules-based default, not a learned route and not a signed prior/);
   }
   // Without the step-up memo a write-capable launch changes nothing.
-  const quiet = subagentTierOf(ladderFor('claude-sonnet-5-5'), null);
+  const quiet = subagentTierOf(ladderFor('claude-sonnet-5-6'), null);
   assert.equal(adviseSubagentRoute(input({ subagentType: 'general-purpose', tier: quiet, risk: risk('high', 'general-purpose') })).reasonCode, 'RISK_HIGH');
   // A Sonnet session has nothing below Haiku to send a medium launch to.
   assert.equal(adviseSubagentRoute(input({ tier: quiet, risk: risk('medium') })).reasonCode, 'NOT_CHEAPER');
 });
 
 test('learned and signed evidence win over the tier, and every gate still applies to a route up', () => {
-  const tier = subagentTierOf(ladderFor('claude-sonnet-5-5'), memo());
+  const tier = subagentTierOf(ladderFor('claude-sonnet-5-6'), memo());
   const signed = adviseSubagentRoute(input({ subagentType: 'general-purpose', tier, risk: risk('high', 'general-purpose'), signedPrior: { modelId: 'claude-haiku-5-5', releaseId: 'rel-1' } }));
   assert.deepEqual([signed.basis, signed.modelId], ['signed-prior', 'claude-haiku-5-5']);
   const up = (over) => adviseSubagentRoute(input({ subagentType: 'general-purpose', tier, risk: risk('high', 'general-purpose'), ...over }));
   assert.equal(up({ explicitModel: true }).reasonCode, 'EXPLICIT_MODEL');
-  assert.equal(up({ pins: { modelPin: 'claude-sonnet-5-5', effortPin: null } }).reasonCode, 'PINNED');
-  assert.equal(up({ unavailableModels: { 'claude-opus-5-5': 'MODEL_GONE' } }).reasonCode, 'MODEL_UNAVAILABLE');
+  assert.equal(up({ pins: { modelPin: 'claude-sonnet-5-6', effortPin: null } }).reasonCode, 'PINNED');
+  assert.equal(up({ unavailableModels: { 'claude-opus-5-6': 'MODEL_GONE' } }).reasonCode, 'MODEL_UNAVAILABLE');
   assert.equal(up({ consentedProviders: [] }).reasonCode, 'PROVIDER_NOT_CONSENTED');
-  assert.equal(up({ locallyEligible: ALL.filter((id) => id !== 'claude-opus-5-5') }).reasonCode, 'NOT_ELIGIBLE_HERE');
+  assert.equal(up({ locallyEligible: ALL.filter((id) => id !== 'claude-opus-5-6') }).reasonCode, 'NOT_ELIGIBLE_HERE');
   assert.equal(up({ sessionModel: 'opus' }).reasonCode, 'SAME_AS_SESSION', 'a session already on the up model changes nothing');
   assert.equal(up({ accessLimits: [] }).outcome, 'propose');
   // The alias must mean the model: an older Opus is never the up rung through the alias.
   const oldTier = { ...tier, upModelId: 'claude-opus-5' };
-  assert.equal(up({ tier: oldTier }).reasonCode, 'ALIAS_NOT_NEWEST', 'the opus alias means Opus 5.5, so an older Opus is never set through it');
+  assert.equal(up({ tier: oldTier }).reasonCode, 'ALIAS_NOT_NEWEST', 'the opus alias means Opus 5.6, so an older Opus is never set through it');
 });
 
 test('an Opus session keeps its old behaviour: Explore to haiku, a large Explore to sonnet', () => {
-  const tier = subagentTierOf(ladderFor('claude-opus-5-5'), null);
-  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-5', tier, risk: risk('low') })).alias, 'haiku');
-  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-5', tier, risk: risk('medium') })).alias, 'sonnet');
-  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-5', tier, risk: risk('high', 'general-purpose'), subagentType: 'general-purpose' })).reasonCode, 'RISK_HIGH');
+  const tier = subagentTierOf(ladderFor('claude-opus-5-6'), null);
+  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-6', tier, risk: risk('low') })).alias, 'haiku');
+  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-6', tier, risk: risk('medium') })).alias, 'sonnet');
+  assert.equal(adviseSubagentRoute(input({ sessionModel: 'claude-opus-5-6', tier, risk: risk('high', 'general-purpose'), subagentType: 'general-purpose' })).reasonCode, 'RISK_HIGH');
 });
 
 test('Codex: an OpenAI session steps down to that provider cheapest rung and up to its dearer rung, as Codex model ids, never Anthropic', () => {
   const openai = REGISTRY.entries.filter((e) => e.provider === 'openai' && (e.harnessModels ?? []).some((r) => r.harness === 'codex'));
-  const tier = subagentTierOf(ladderFor('gpt-6.1-sol', openai), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6-astra' }));
-  assert.deepEqual([tier.lowModelId, tier.midModelId, tier.upModelId], ['gpt-6-luna', null, 'gpt-6-astra']);
+  const tier = subagentTierOf(ladderFor('gpt-6.1-sol', openai), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6.3-astra' }));
+  assert.deepEqual([tier.lowModelId, tier.midModelId, tier.upModelId], ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.3-astra']);
   const base = { harness: 'codex', sessionModel: 'gpt-6.1-sol', consentedProviders: ['openai'], locallyEligible: openai.map((e) => e.modelId), subagentType: 'Explore' };
   const down = adviseSubagentRoute(input({ ...base, tier, risk: risk('low') }));
   assert.deepEqual([down.outcome, down.harness, down.modelId, down.harnessModel, down.alias, down.actuator.tool, down.basis], ['propose', 'codex', 'gpt-6-luna', 'gpt-6-luna', null, 'spawn_agent', 'risk-rule']);
   assert.equal(down.appliedContext, null, 'only Claude Code has the note for the model');
   const up = adviseSubagentRoute(input({ ...base, subagentType: 'general-purpose', tier, risk: risk('high', 'general-purpose') }));
-  assert.deepEqual([up.outcome, up.modelId, up.harnessModel, up.basis, up.reasonCode], ['propose', 'gpt-6-astra', 'gpt-6-astra', 'tier-rule-up', 'SUBAGENT_ROUTE_TIER_UP']);
+  assert.deepEqual([up.outcome, up.modelId, up.harnessModel, up.basis, up.reasonCode], ['propose', 'gpt-6.3-astra', 'gpt-6.3-astra', 'tier-rule-up', 'SUBAGENT_ROUTE_TIER_UP']);
   // No local evidence of the rung on this harness: dormant.
   assert.equal(adviseSubagentRoute(input({ ...base, locallyEligible: ['gpt-6.1-sol'], tier, risk: risk('low') })).reasonCode, 'NOT_ELIGIBLE_HERE');
   // A tier-less Codex launch stays as before: no evidence, no route.
@@ -148,13 +148,13 @@ test('Codex: an OpenAI session steps down to that provider cheapest rung and up 
 
 test('Kilo and OpenCode: a non-Anthropic session routes within its own provider, spelled provider/model, host kept', () => {
   const openai = REGISTRY.entries.filter((e) => e.provider === 'openai');
-  const tier = subagentTierOf(ladderFor('gpt-6.1-sol', openai), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6-astra' }));
+  const tier = subagentTierOf(ladderFor('gpt-6.1-sol', openai), memo({ baselineModelId: 'gpt-6.1-sol', targetModelId: 'gpt-6.3-astra' }));
   for (const harness of ['kilocode', 'opencode']) {
     const base = { harness, sessionModel: 'openai/gpt-6.1-sol', consentedProviders: ['openai'], locallyEligible: openai.map((e) => e.modelId), hostRouteCertified: true };
     const down = adviseSubagentRoute(input({ ...base, tier, risk: risk('low') }));
     assert.deepEqual([down.outcome, down.modelId, down.harnessModel, down.actuator.tool, down.blockedReason], ['propose', 'gpt-6-luna', 'openai/gpt-6-luna', 'task', null], harness);
     const up = adviseSubagentRoute(input({ ...base, subagentType: 'general-purpose', tier, risk: risk('high', 'general-purpose') }));
-    assert.deepEqual([up.outcome, up.modelId, up.harnessModel, up.basis], ['propose', 'gpt-6-astra', 'openai/gpt-6-astra', 'tier-rule-up'], harness);
+    assert.deepEqual([up.outcome, up.modelId, up.harnessModel, up.basis], ['propose', 'gpt-6.3-astra', 'openai/gpt-6.3-astra', 'tier-rule-up'], harness);
     // The child keeps the parent's host: nothing without a readable parent model.
     assert.equal(adviseSubagentRoute(input({ ...base, sessionModel: null, tier, risk: risk('low') })).reasonCode, 'HOST_UNKNOWN');
   }
@@ -178,7 +178,7 @@ test('Antigravity: the route is advice text only (no actuator), on the provider-
 });
 
 test('prompt and description text never reach the tier route: only the declared fields are read', () => {
-  const tier = subagentTierOf(ladderFor('claude-sonnet-5-5'), memo());
+  const tier = subagentTierOf(ladderFor('claude-sonnet-5-6'), memo());
   const allowed = new Set(['harness', 'subagentType', 'explicitModel', 'sessionModel', 'pins', 'registry', 'nowMs', 'unavailableModels', 'learning', 'signedPrior', 'consentedProviders', 'locallyEligible', 'accessLimits', 'authMode', 'harnessVersion', 'risk', 'tier']);
   const guarded = new Proxy({ ...input({ subagentType: 'general-purpose', tier, risk: risk('high', 'general-purpose') }), prompt: 'SECRET PROMPT', description: 'SECRET', toolInput: { prompt: 'SECRET' } }, {
     get(target, key) {
@@ -187,7 +187,7 @@ test('prompt and description text never reach the tier route: only the declared 
     },
   });
   const advice = adviseSubagentRoute(guarded);
-  assert.equal(advice.modelId, 'claude-opus-5-5');
+  assert.equal(advice.modelId, 'claude-opus-5-6');
   assert.doesNotMatch(JSON.stringify(advice), /SECRET/);
   // The tier input itself is ids and codes.
   assert.doesNotMatch(JSON.stringify(tier), /SECRET|prompt|description/);

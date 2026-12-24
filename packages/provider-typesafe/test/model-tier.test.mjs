@@ -15,8 +15,10 @@ const core = await import('@jevris/core');
 
 const NOW = Date.parse('2026-10-08T12:00:00Z');
 const HAIKU = 'claude-haiku-5-5';
-const SONNET = 'claude-sonnet-5-5';
-const OPUS = 'claude-opus-5-5';
+const SONNET = 'claude-sonnet-5-6';
+const OPUS = 'claude-opus-5-6';
+/** The older Opus: still active (the zero-data-retention step-up), so the full ladder offers it after the newer one at the same price. */
+const OPUS_ZDR = 'claude-opus-5-5';
 const REGISTRY = core.BUNDLED_MODEL_REGISTRY;
 const PROVIDERS = [...new Set(REGISTRY.entries.map((e) => e.provider))];
 const APPROVED = () => ({ provenance: 'administrator', sourceEgress: 'approved-scoped' });
@@ -82,6 +84,9 @@ function eligible(extra = {}) {
   }).eligible;
 }
 
+/** The registry's models without the older Opus: one rung above the Sonnet baseline, three Anthropic rungs. */
+const oneRungUp = () => eligible().filter((m) => m.modelId !== OPUS_ZDR);
+
 const PLAIN = { hints: { title: TITLE, paths: ['src/page.ts', 'src/list.ts'], checkIds: ['test'] }, risk: 'medium' };
 const HARD = { hints: { title: TITLE, paths: ['src/auth/login.ts'], checkIds: ['test'] } };
 const SMALL = { hints: { title: TITLE, paths: ['src/label.ts'], checkIds: ['test'] } };
@@ -100,10 +105,10 @@ test('Jev is asked one Choice over generic labels in price order, with the candi
   assert.equal(requests.length, 1);
   const body = requests[0];
   assert.deepEqual(Object.keys(body.questions), ['model']);
-  assert.deepEqual(Object.keys(body.questions.model.criteria), ['A', 'B', 'C', 'unknown']);
-  assert.deepEqual(body.questions.model, core.modelTierQuestions(3).model, 'the question text depends on the candidate count only');
+  assert.deepEqual(Object.keys(body.questions.model.criteria), ['A', 'B', 'C', 'D', 'unknown']);
+  assert.deepEqual(body.questions.model, core.modelTierQuestions(4).model, 'the question text depends on the candidate count only');
   const wire = JSON.stringify(body);
-  for (const id of [HAIKU, SONNET, OPUS]) assert.ok(wire.includes(id), `${id} is described to Jev`);
+  for (const id of [HAIKU, SONNET, OPUS, OPUS_ZDR]) assert.ok(wire.includes(id), `${id} is described to Jev`);
   assert.equal(wire.includes('claude-fable-5-1'), false, 'never Fable');
   assert.equal(JSON.stringify(body.questions).includes(OPUS), false, 'no model id in the question text');
   assert.match(wire, /the baseline/);
@@ -112,7 +117,7 @@ test('Jev is asked one Choice over generic labels in price order, with the candi
 
 test('the question text does not change with the provider: three OpenAI candidates ask the same question as three Anthropic ones', async (t) => {
   const claude = await setup(t, pick('B'));
-  await judge(claude.engine, SONNET, PLAIN);
+  await judge(claude.engine, SONNET, PLAIN, { models: oneRungUp() });
   const openai = eligible().filter((m) => ['gpt-6-luna', 'gpt-6.1-sol', 'gpt-5.6-sol'].includes(m.modelId));
   const codex = await setup(t, pick('B'));
   await judge(codex.engine, 'gpt-6.1-sol', PLAIN, { models: openai });
@@ -195,7 +200,7 @@ test('the rules\' floor: a step-up the rules say is never lowered, and the basel
   // Rules say step up (an auth path): Jev answering the baseline or Haiku is below the floor.
   for (const label of ['A', 'B']) {
     const { engine } = await setup(t, pick(label));
-    const d = await judge(engine, SONNET, HARD);
+    const d = await judge(engine, SONNET, HARD, { models: oneRungUp() });
     // With one rung above the baseline the range holds one candidate: Jev is not even asked.
     assert.deepEqual([d.tier, d.targetModelId, d.asked], ['step-up', OPUS, false], label);
     assert.ok(d.reasonCodes.includes('TIER_NO_CHOICE'));
@@ -209,17 +214,17 @@ test('the rules\' floor: a step-up the rules say is never lowered, and the basel
     assert.ok(d.reasonCodes.includes('TIER_JEV_BELOW_FLOOR'), label);
   }
   // Jev agreeing with the rules is the rules' answer, said so; Jev choosing the dearer rung is the step-up to it (rules say step up).
-  const agree = await setup(t, pick('D'));
+  const agree = await setup(t, pick('E'));
   const same = await judge(agree.engine, 'gpt-6.1-sol', HARD);
   assert.deepEqual([same.tier, same.targetModelId, same.basis, same.reasonCodes.includes('TIER_JEV_AGREES')], ['step-up', 'gpt-5.6-sol', 'tier-rule', true]);
-  const dearer = await setup(t, pick('E'));
+  const dearer = await setup(t, pick('F'));
   const up = await judge(dearer.engine, 'gpt-6.1-sol', HARD);
-  assert.deepEqual([up.tier, up.targetModelId, up.basis], ['step-up', 'gpt-6-astra', 'tier-jev']);
+  assert.deepEqual([up.tier, up.targetModelId, up.basis], ['step-up', 'gpt-6.3-astra', 'tier-jev']);
   // The ceiling: with the rules at the baseline, Jev may raise to the nearest dearer rung only, never to the dearest.
-  const ceiling = await setup(t, pick('E'));
+  const ceiling = await setup(t, pick('F'));
   const capped = await judge(ceiling.engine, 'gpt-6.1-sol', PLAIN);
   assert.deepEqual([capped.tier, capped.basis, capped.reasonCodes.includes('TIER_JEV_ABOVE_CEILING')], ['baseline', 'tier-rule', true]);
-  const nearest = await setup(t, pick('D'));
+  const nearest = await setup(t, pick('E'));
   assert.deepEqual([(await judge(nearest.engine, 'gpt-6.1-sol', PLAIN)).targetModelId], ['gpt-5.6-sol']);
   // Rules at the baseline with egress denied: Jev may not go below the baseline, whatever it answers.
   const cheaper = await setup(t, pick('A'));
@@ -256,7 +261,7 @@ test('a task the rules settle, a ladder with nothing to choose between, assist o
   const none = await judge(engine, SONNET, { hints: {} });
   assert.deepEqual([none.tier, none.asked, none.reasonCodes.includes('TIER_NO_SIGNALS')], ['baseline', false, true]);
   // Antigravity's Google ladder is one model: nothing to choose.
-  const agy = await judge(engine, 'gemini-3.8-flash', PLAIN);
+  const agy = await judge(engine, 'gemini-3.8-flash', PLAIN, { models: eligible().filter((m) => m.provider !== 'google' || m.modelId === 'gemini-3.8-flash') });
   assert.deepEqual([agy.tier, agy.targetModelId, agy.asked, agy.reasonCodes.includes('TIER_NO_CHOICE')], ['baseline', 'gemini-3.8-flash', false, true]);
   const off = await judge(engine, SONNET, PLAIN, { options: { assist: 'off' } });
   assert.deepEqual([off.tier, off.asked, off.reasonCodes.includes('TIER_ASSIST_OFF')], ['baseline', false, true]);
@@ -272,11 +277,11 @@ test('the decision is recorded, explained with its label and candidates, and rea
   const d = await judge(engine, SONNET, PLAIN);
   const record = await engine.lookup(d.decisionId);
   assert.equal(record.specId, 'model-tier');
-  for (const code of ['TIER_SOURCE_JEV', 'TIER_LEVEL_STEP_UP', 'TIER_RULES_BASELINE', 'TIER_FEATURE_RISK_MEDIUM', 'TIER_CANDIDATES_3', 'TIER_TEXT_NOT_SENT', 'TIER_JEV_PICK_C', 'JEV_CACHE_MISS', 'TIER_JEV_ACCEPTED']) assert.ok(record.reasonCodes.includes(code), `${code}: ${JSON.stringify(record.reasonCodes)}`);
+  for (const code of ['TIER_SOURCE_JEV', 'TIER_LEVEL_STEP_UP', 'TIER_RULES_BASELINE', 'TIER_FEATURE_RISK_MEDIUM', 'TIER_CANDIDATES_4', 'TIER_TEXT_NOT_SENT', 'TIER_JEV_PICK_C', 'JEV_CACHE_MISS', 'TIER_JEV_ACCEPTED']) assert.ok(record.reasonCodes.includes(code), `${code}: ${JSON.stringify(record.reasonCodes)}`);
   const text = core.explainDecision(record);
-  assert.match(text, /Model tier: step up, claude-opus-5-5 against the baseline claude-sonnet-5-5\./);
+  assert.match(text, /Model tier: step up, claude-opus-5-6 against the baseline claude-sonnet-5-6\./);
   assert.match(text, /Jev's suggestion from structured features; not a learned route, not a signed prior/);
-  assert.match(text, /Candidates offered .*claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5/);
+  assert.match(text, /Candidates offered .*claude-haiku-5-5, claude-sonnet-5-6, claude-opus-5-6, claude-opus-5-5/);
   assert.match(text, /chose candidate c/);
   assert.doesNotMatch(text, /Provider: no model answered/, 'the summary does not contradict the question it asked');
   assert.match(text, /\(asked Jev, \d+ ms\)/);

@@ -25,7 +25,7 @@ const consent = (hosts = {}) => (party) => (Object.hasOwn(hosts, party) ? (hosts
 const seenAt = (spellings) => (modelId) => spellings.filter((s) => s.modelId === modelId).map(({ raw, servingHost }) => ({ raw, servingHost }));
 const GLM_OR = { modelId: 'glm-5.3', raw: 'openrouter/z-ai/glm-5.3', servingHost: 'openrouter' };
 const GLM_KILO = { modelId: 'glm-5.3', raw: 'kilo/z-ai/glm-5.3', servingHost: 'kilo' };
-const GLM_NV = { modelId: 'glm-5.3', raw: 'nvidia/z-ai/glm-5.3', servingHost: 'nvidia' };
+const GLM_NV = { modelId: 'glm-5.3-flash', raw: 'nvidia/z-ai/glm-5.3-flash', servingHost: 'nvidia' };
 const KIMI_OR = { providerID: 'openrouter', modelID: 'moonshotai/kimi-k3' };
 
 const turn = (current, extra = {}, harness = 'opencode') =>
@@ -71,8 +71,8 @@ test('R50 (OQ-1): a direct session takes the one other host seen only when conse
   assert.deepEqual([granted.actuate, granted.model], [true, { providerID: 'openrouter', modelID: 'z-ai/glm-5.3' }], JSON.stringify(granted));
   assert.match(granted.text, /through openrouter \(this session uses moonshot\)/);
   assert.equal(turn(direct, { seen: seenAt([GLM_OR]), providerConsent: consent({ openrouter: 'granted' }), hostRouteCertified: false }).reasonCode, ROUTE_HOST_NOT_CERTIFIED);
-  // NVIDIA has no consent text (owner: no text), and its GLM-5.3 price is a free tier: never used.
-  const nvidia = turn(direct, { seen: seenAt([GLM_NV]), providerConsent: consent({ nvidia: 'granted' }) });
+  // NVIDIA has no consent text (owner: no text), and its GLM-5.3 Flash price is a free tier: never used.
+  const nvidia = turn(direct, { seen: seenAt([GLM_NV]), providerConsent: consent({ nvidia: 'granted' }), learning: promoted('glm-5.3-flash', 'kimi-k3') });
   assert.deepEqual([nvidia.outcome, nvidia.reasonCode], ['abstain', 'HOST_CONSENT_REQUIRED'], JSON.stringify(nvidia));
 });
 

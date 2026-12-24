@@ -38,14 +38,14 @@ test('registry:check warns about each recommended model near, due or deprecated,
   const retirement = (results) => results.filter((item) => item.name.startsWith('bundled model registry:') && !item.name.endsWith('validateModelRegistry'));
   // 2026-09-27: Haiku 4.5 may retire from 2026-10-15, in 18 days; a warning, not a failure.
   const soon = retirement(await registryChecks({ root, nowMs: at('2026-09-27T00:00:00Z') }));
-  assert.deepEqual(soon.map((item) => [item.name, item.ok, item.warn]), [['bundled model registry: Haiku 4.5 (claude-haiku-4-5-20251001) may retire from 2026-10-15, in 18 day(s)', true, true]]);
+  assert.deepEqual(soon.map((item) => [item.name, item.ok, item.warn]), [['bundled model registry: Haiku 4.5 (claude-haiku-4-5-20251001) may retire from 2026-10-15, in 18 day(s)', true, true], ['bundled model registry: Gemini 3.7 Flash (gemini-3.7-flash) is deprecated (MODEL_DEPRECATED)', true, true]]);
   assert.match(soon[0].detail, /^refresh the registry by docs\/model-refresh\.md; the release gate warns too, and fails only on inconsistent data/);
   // 2026-11-01: Haiku 4.5's "not sooner than" date has passed: still recommended, MODEL_RETIREMENT_DUE.
   const due = retirement(await registryChecks({ root, nowMs: at('2026-11-01T00:00:00Z') }));
-  assert.deepEqual(due.map((item) => [item.name, item.ok, item.warn]), [['bundled model registry: Haiku 4.5 (claude-haiku-4-5-20251001) may be retired any day: its "not sooner than" date 2026-10-15 has passed (MODEL_RETIREMENT_DUE)', true, true]]);
+  assert.deepEqual(due.map((item) => [item.name, item.ok, item.warn]), [['bundled model registry: Haiku 4.5 (claude-haiku-4-5-20251001) may be retired any day: its "not sooner than" date 2026-10-15 has passed (MODEL_RETIREMENT_DUE)', true, true], ['bundled model registry: Gemini 3.7 Flash (gemini-3.7-flash) is deprecated (MODEL_DEPRECATED)', true, true]]);
   // A registry with nothing near: one ok line.
   const core = await import('../packages/core/dist/index.js');
-  const far = { ...core.BUNDLED_MODEL_REGISTRY, entries: core.BUNDLED_MODEL_REGISTRY.entries.filter((e) => e.modelId !== 'claude-haiku-4-5-20251001') };
+  const far = { ...core.BUNDLED_MODEL_REGISTRY, entries: core.BUNDLED_MODEL_REGISTRY.entries.filter((e) => e.modelId !== 'claude-haiku-4-5-20251001' && e.modelId !== 'gemini-3.7-flash') };
   const clear = retirement(await registryChecks({ root, nowMs: at('2026-11-01T00:00:00Z'), bundledRegistry: far }));
   assert.deepEqual(clear.map((item) => [item.name, item.ok, item.warn]), [['bundled model registry: no recommended model retires within 30 days, is due or is deprecated', true, false]]);
 });
@@ -84,13 +84,17 @@ test('a planted invalid price row, a planted bad registry entry and a missing Je
 test('R7: registry:check warns about a promotional price near or past its announced end, at a pinned clock, and never fails on it (registry:check)', async () => {
   const at = (iso) => Date.parse(iso);
   const prices = (results) => results.filter((item) => item.name.startsWith('bundled prices:'));
-  // 2026-09-27: GPT-5.6 Sol's promotional price holds through 2026-11-22, beyond 30 days.
-  assert.deepEqual(prices(await registryChecks({ root, nowMs: at('2026-09-27T00:00:00Z') })).map((item) => [item.name, item.ok, item.warn]), [['bundled prices: no promotional price ends within 30 days', true, false]]);
-  const soon = prices(await registryChecks({ root, nowMs: at('2026-11-01T00:00:00Z') }));
+  // The bundled registry has no promotion now (GPT-5.6 Sol's ended), so one is planted on it.
+  const core = await import('../packages/core/dist/index.js');
+  const promoted = { ...core.BUNDLED_MODEL_REGISTRY, entries: core.BUNDLED_MODEL_REGISTRY.entries.map((e) => (e.modelId === 'gpt-5.6-sol' ? { ...e, tariff: { ...e.tariff, validUntil: '2026-11-22T00:00:00Z' } } : e)) };
+  const check = (iso) => registryChecks({ root, nowMs: at(iso), bundledRegistry: promoted });
+  // 2026-09-27: the planted promotional price holds through 2026-11-22, beyond 30 days.
+  assert.deepEqual(prices(await check('2026-09-27T00:00:00Z')).map((item) => [item.name, item.ok, item.warn]), [['bundled prices: no promotional price ends within 30 days', true, false]]);
+  const soon = prices(await check('2026-11-01T00:00:00Z'));
   assert.equal(soon.length, 1);
   assert.match(soon[0].name, /^bundled prices: .*\(gpt-5.6-sol\)'s promotional price is announced through 2026-11-22, in 21 day\(s\)$/);
   assert.deepEqual([soon[0].ok, soon[0].warn], [true, true]);
-  const ended = prices(await registryChecks({ root, nowMs: at('2026-12-01T00:00:00Z') }));
+  const ended = prices(await check('2026-12-01T00:00:00Z'));
   assert.match(ended[0].name, /\(gpt-5.6-sol\)'s promotional price was announced through 2026-11-22, which has passed; the bundled dollars may be low$/);
   assert.match(ended[0].detail, /^refresh the registry by docs\/model-refresh\.md$/);
   assert.equal(ended[0].ok, true);

@@ -3,9 +3,9 @@
  *
  * A hook cannot change a main session's model (Claude Code and Codex), and on Kilo, OpenCode and Antigravity only part of
  * the session can be steered. So the main session gets honest, short ADVICE, once, addressed to the model (a context) where
- * the harness has one and to the person otherwise: "this looks hard (PROTECTED_AUTH): consider Opus 5.5 (/model opus)", or
- * "Sonnet 5.5 has failed this 3 times (not environmental): consider Opus 5.5", or, when the session runs a dearer model than
- * its harness's own baseline on clearly routine work, "this looks routine: Sonnet 5.5 would be enough". Silence means the
+ * the harness has one and to the person otherwise: "this looks hard (PROTECTED_AUTH): consider Opus 5.6 (/model opus)", or
+ * "Sonnet 5.6 has failed this 3 times (not environmental): consider Opus 5.6", or, when the session runs a dearer model than
+ * its harness's own baseline on clearly routine work, "this looks routine: Sonnet 5.6 would be enough". Silence means the
  * session is on the right tier.
  *
  * Rules only, no Jev call on the prompt path (the hook never waits): the tier comes from

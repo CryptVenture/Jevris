@@ -127,12 +127,12 @@ test('JEV-0079: the route sends the task title only with the administrator\'s ap
 });
 
 test('route op: no task, a pinned model or an unregistered session model gives no tier; Claude Code with no reported model uses its own default', async (t) => {
-  const { home, engine } = await setup(t, { listings: [['claude', ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']]] });
-  assert.equal((await route(home, { currentModel: 'claude-sonnet-5-5', harness: 'claude', authMode: 'api-key' }, engine, { jevAssist: 'off' })).tier, undefined, 'no task');
-  assert.equal((await route(home, { currentModel: 'claude-sonnet-5-5', modelPin: 'claude-sonnet-5-5', harness: 'claude', authMode: 'api-key', task: HARD }, engine, { jevAssist: 'off' })).tier, undefined, 'a pin is kept');
+  const { home, engine } = await setup(t, { listings: [['claude', ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6']]] });
+  assert.equal((await route(home, { currentModel: 'claude-sonnet-5-6', harness: 'claude', authMode: 'api-key' }, engine, { jevAssist: 'off' })).tier, undefined, 'no task');
+  assert.equal((await route(home, { currentModel: 'claude-sonnet-5-6', modelPin: 'claude-sonnet-5-6', harness: 'claude', authMode: 'api-key', task: HARD }, engine, { jevAssist: 'off' })).tier, undefined, 'a pin is kept');
   assert.equal((await route(home, { currentModel: 'gpt-0-unknown', harness: 'claude', authMode: 'api-key', task: HARD }, engine, { jevAssist: 'off' })).tier, undefined, 'an unregistered session model');
   const none = await route(home, { harness: 'claude', authMode: 'api-key', task: HARD }, engine, { jevAssist: 'off' });
-  assert.deepEqual([none.tier.baselineModel, none.tier.targetModel], ['claude-sonnet-5-5', 'claude-opus-5-5']);
+  assert.deepEqual([none.tier.baselineModel, none.tier.targetModel], ['claude-sonnet-5-6', 'claude-opus-5-6']);
 });
 
 test('route op: Kilo and OpenCode with no reported session model have no baseline: no tier and no route advice, never the Claude fallback', async (t) => {

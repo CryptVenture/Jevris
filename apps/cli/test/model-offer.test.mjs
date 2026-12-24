@@ -185,9 +185,9 @@ test('R43 (K13 lines): a listing keeps each pinned host spelling the registry ha
   assert.deepEqual(offer.parseProviderListing(`${K13}\n`, 'kilocode').spellings.map((item) => [item.raw, item.servingHost]), [
     ['kilo/moonshotai/kimi-k3', 'kilo'],
     ['kilo/z-ai/glm-5.3', 'kilo'],
-    ['nvidia/moonshotai/kimi-k3', 'nvidia'],
     ['openrouter/moonshotai/kimi-k3', 'openrouter'],
-  ], 'the bundled registry pins these servings (R38); the :free and ~ lines stay out');
+  ], 'the bundled registry pins these servings (R38), and NVIDIA no longer serves Kimi K3; the :free and ~ lines stay out');
+  assert.deepEqual(offer.parseProviderListing('nvidia/moonshotai/kimi-k3.1-pro\n', 'kilocode').spellings.map((item) => [item.raw, item.servingHost]), [['nvidia/moonshotai/kimi-k3.1-pro', 'nvidia']], "NVIDIA's pinned serving of the newer Kimi counts");
   assert.deepEqual(offer.parseProviderListing(`${K13}\n`, 'kilocode').models, ['glm-5.3', 'kimi-k3']);
 });
 
@@ -604,20 +604,27 @@ test('owner decision 2026-10-08: doctor shows Claude Code\'s alias models as eli
     const [off] = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: false }], false);
     assert.match(off, /no model is eligible yet/);
     assert.doesNotMatch(off, /HARNESS_ALIAS/);
-    const [on] = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion: '2.1.294' }], false);
+    const [on] = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion: '2.1.354' }], false);
     assert.match(on, /eligible: claude-/);
-    const via = /eligible because Claude Code resolves its family alias, for subagent routes only \(HARNESS_ALIAS\): ([^;]*)/.exec(on)?.[1].split(', ');
-    assert.deepEqual([...via].sort(), ['claude-fable-5-1', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5'], 'the model each family alias means, and no older release');
+    const viaOf = (line) => /eligible because Claude Code resolves its family alias, for subagent routes only \(HARNESS_ALIAS\): ([^;]*)/.exec(line)?.[1].split(', ');
+    assert.deepEqual([...viaOf(on)].sort(), ['claude-fable-5-2', 'claude-haiku-5-5', 'claude-opus-5-6', 'claude-sonnet-5-6'], 'the model each family alias means, and no older release');
     assert.equal(doctorLineSeverity(on), 'info');
-    const detail = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion: '2.1.294' }], true);
+    const detail = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion: '2.1.354' }], true);
     assert.ok(detail.some((line) => /claude-haiku-5-5 is eligible for a subagent route: Claude Code's own family alias resolves to it on claude with subscription sign-in, and hooks.route is certified for the installed version \(HARNESS_ALIAS\)/.test(line)), detail.join('\n'));
-    // Amended 2026-10-08: on Claude Code 2.1.292 `haiku` still means Haiku 4.5, so Haiku 5.5 is not offered through the alias and doctor says what to do.
-    const old = await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion: '2.1.292' }], false);
-    const via292 = /\(HARNESS_ALIAS\): ([^;]*)/.exec(old[0])?.[1].split(', ');
-    assert.deepEqual([...via292].sort(), ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5']);
-    assert.equal(old.length, 2);
-    assert.match(old[1], /^harness claude eligibility \(subscription sign-in\): Claude Code 2\.1\.292 may map the haiku alias to an older model; update to 2\.1\.293 or later/);
-    assert.equal(doctorLineSeverity(old[1]), 'info');
+    // Amended 2026-10-08 and 2026-12-24: an older Claude Code's alias still means an older model, so the newer one is not offered through it and doctor says what to do.
+    const olderThan = async (harnessVersion) => offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: true, harnessVersion }], false);
+    const some = await olderThan('2.1.321');
+    assert.deepEqual([...viaOf(some[0])].sort(), ['claude-fable-5-2', 'claude-haiku-5-5']);
+    assert.equal(some.length, 3);
+    for (const [line, alias] of [[some[1], 'opus'], [some[2], 'sonnet']]) {
+      assert.match(line, new RegExp(`^harness claude eligibility \\(subscription sign-in\\): Claude Code 2\\.1\\.321 may map the ${alias} alias to an older model; update to 2\\.1\\.354 or later`));
+      assert.equal(doctorLineSeverity(line), 'info');
+    }
+    const old = await olderThan('2.1.292');
+    assert.equal(viaOf(old[0]), undefined, 'no alias proves a current model');
+    assert.equal(old.length, 5);
+    assert.match(old[4], /^harness claude eligibility \(subscription sign-in\): Claude Code 2\.1\.292 may map the haiku alias to an older model; update to 2\.1\.293 or later/);
+    assert.equal(doctorLineSeverity(old[4]), 'info');
     // A version that is not known makes no claim of its own (nothing is certified without one).
     assert.equal((await offer.eligibilityDoctorLines(home, [{ harness: 'claude', authMode: 'subscription', aliasCertified: false }], false)).length, 1);
     // No other harness gets the proof, whatever the flag says.

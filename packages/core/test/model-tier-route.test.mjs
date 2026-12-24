@@ -26,8 +26,8 @@ import {
 const NOW = '2026-10-08T12:00:00Z';
 const NOW_MS = Date.parse(NOW);
 const SLICE = 'issue-fix';
-const SONNET = 'claude-sonnet-5-5';
-const OPUS = 'claude-opus-5-5';
+const SONNET = 'claude-sonnet-5-6';
+const OPUS = 'claude-opus-5-6';
 const HAIKU = 'claude-haiku-5-5';
 const ACCOUNT = 'acct-1';
 const REGISTRY = {
@@ -75,7 +75,7 @@ async function worker(t, { tier, baselineModelId = SONNET, state = emptyLearning
   return { result, launches };
 }
 
-test('a step-up tier runs Opus 5.5 as its own route: unrandomized, labelled TIER_STEP_UP, with the generation reserved', async (t) => {
+test('a step-up tier runs Opus 5.6 as its own route: unrandomized, labelled TIER_STEP_UP, with the generation reserved', async (t) => {
   const tier = await tierFor(SONNET, HARD);
   assert.deepEqual([tier.tier, tier.targetModelId], ['step-up', OPUS]);
   const { result, launches } = await worker(t, { tier });
@@ -158,6 +158,8 @@ const HARNESSES = [
   ['claude', SONNET, [HAIKU, SONNET, OPUS, 'claude-fable-5-1'], OPUS, 'anthropic'],
   ['codex', 'gpt-6.1-sol', ['gpt-6-luna', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-6-astra'], 'gpt-5.6-sol', 'openai'],
   ['antigravity', 'gemini-3.8-flash', ['gemini-3.8-flash', 'gemini-3.7-flash'], null, 'google'],
+  ['codex', 'gpt-6.3-astra', ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6-astra'], 'gpt-6-astra', 'openai'],
+  ['antigravity', 'gemini-4-neon', ['gemini-helium', 'gemini-4-neon', 'gemini-4-carbon'], 'gemini-4-carbon', 'google'],
   ['kilocode', 'gpt-6-sol', ['gpt-6-luna', 'gpt-6-sol', 'gpt-5.6-sol', 'gpt-6-astra', SONNET, OPUS], 'gpt-5.6-sol', 'openai'],
   ['opencode', 'gpt-6.1-sol', ['gpt-6-luna', 'gpt-6.1-sol', 'gpt-5.6-sol', SONNET, 'gemini-3.8-flash'], 'gpt-5.6-sol', 'openai'],
   ['opencode', OPUS, [HAIKU, SONNET, OPUS, 'gpt-6-astra'], null, 'anthropic'],
@@ -192,7 +194,7 @@ for (const [harness, approved, listed, up, provider] of HARNESSES) {
     assert.ok(note !== undefined, JSON.stringify(result));
     assert.equal(note.baselineModelId, approved);
     assert.ok(note.candidates.every((id) => REGISTRY.entries.find((e) => e.modelId === id).provider === provider), `${harness}: ${JSON.stringify(note.candidates)}`);
-    assert.ok(!note.candidates.includes('claude-fable-5-1'), 'never Fable');
+    assert.ok(!note.candidates.some((id) => id.startsWith('claude-fable-')), 'never Fable');
     assert.equal(note.label, 'Rules-based default - not a learned route, not a signed prior');
     assert.equal(note.basis, 'tier-rule');
     if (up === null) {

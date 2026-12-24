@@ -4,36 +4,30 @@
  * A registry entry is an exact provider API id with a versioned full tariff (input, output,
  * cache read, 5-minute and 1-hour cache write), context and output limits, supported effort
  * levels and default, lifecycle dates, data-retention eligibility, regions, health and
- * per-account eligibility. The bundled snapshot `multi-2026-10-08` carries the §8.1 documentation
+ * per-account eligibility. The bundled snapshot `multi-2026-12-24` carries the §8.1 documentation
  * baseline (Anthropic models on the Claude API) and the providers the owner admitted on 2026-09-27
  * (DOMAINS 7be3c43: OpenAI, Google, xAI, Z.ai, and Moonshot and DeepSeek behind consent;
  * registry-multi.ts), the serving hosts that reach them with each host's tariff (serving hosts R38;
  * registry-servings.ts, generated from models.dev on 2026-09-28), and names its sources.
  *
- * - Every fact was checked against the vendor pages on 2026-09-26, again on 2026-09-29, when
- *   Claude Sonnet 5.5 was added, and on 2026-10-08, when Claude Haiku 5.5 was added
- *   (`BUNDLED_REGISTRY_SOURCES` keeps each URL with its latest fetch date): the models overview, pricing, model deprecations, effort and API data retention pages,
- *   and Claude Code's model configuration. The research proposal
- *   (`.planning/research/v1.2-model-registry-proposal.json`) was the starting point; only facts
- *   the vendor pages confirmed are here.
- * - Claude Sonnet 5.5 is the Claude Code default and the registry's baseline (owner decision
- *   2026-10-08; it was Claude Opus 5.5 until then). Claude Opus 5.5 (released 2026-09-22, $4/$20,
- *   cache read $0.20) is the step up for very hard work. Opus 5 stays as a legacy entry. The
- *   snapshot id is unchanged: the move changes defaults only, not one model fact.
- * - Claude Sonnet 5.5 (released 2026-09-28, $2/$10, cache read $0.20, the same prices as Sonnet 5)
- *   is the model Claude Code's `sonnet` alias resolves to on the Anthropic API. Sonnet 5 is now a
- *   legacy model, still available and not deprecated.
- * - Claude Haiku 5.5 (released 2026-10-07, $0.10/$0.50 up to a 100,000-token prompt and five times
- *   that above it, cache read $0.01) is the model Claude Code's `haiku` alias resolves to on the
- *   Anthropic API (Claude Code 2.1.293). Haiku 4.5 is now a legacy model, still available and not
- *   deprecated.
+ * - Every Anthropic fact was last checked against the vendor pages on 2026-12-24
+ *   (`BUNDLED_REGISTRY_SOURCES` keeps each URL with its latest fetch date): the models overview,
+ *   pricing, model deprecations, effort and API data retention pages, and Claude Code's model
+ *   configuration. Only facts the vendor pages confirmed are here.
+ * - Claude Sonnet 5.6 (2026-12-21, $2/$10, cache read $0.10) is the Claude Code baseline and the
+ *   registry's (owner decision 2026-12-24; Sonnet 5.5 before it, Opus 5.5 before 2026-10-08).
+ *   Claude Opus 5.6 (same day, $4/$20, cache read $0.20) is the step up for very hard work; it
+ *   needs 30-day retention, so a zero-data-retention workspace steps up to Opus 5.5, which stays
+ *   active. Claude Fable 5.2 (2026-11-09, $8/$40) also needs 30-day retention. Sonnet 5.5,
+ *   Fable 5.1, Opus 5, Sonnet 5 and Haiku 4.5 are legacy: still available, none deprecated.
+ * - Claude Haiku 5.5 ($0.10/$0.50 up to a 100,000-token prompt and five times that above it) is
+ *   the model Claude Code's `haiku` alias resolves to on the Anthropic API.
  * - Retirement dates are the vendor's "not sooner than" commitments. Past that date a model stays
  *   recommended with the warning MODEL_RETIREMENT_DUE; only a firm `retiresOn`, status `retired`
  *   or the model found gone on this machine stops it (DOMAINS 9d1e7eb). Haiku 4.5 reaches its
  *   "not sooner than" date on 2026-10-15.
- * - Fable 5.1 is a Covered Model: it requires 30-day retention and is not ZDR eligible, so a
- *   zero-data-retention workspace is never routed to it.
- * - Only Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5 and Opus 5 of these models change effort mid-session with the
+ * - Opus 5.6, Fable 5.2 and Fable 5.1 are Covered Models: 30-day retention, not ZDR eligible.
+ * - Every 5.5 and later model here and Fable 5.1 and Opus 5 change effort mid-session with the
  *   cache kept (per-message effort, beta `mid-conversation-output-config-2026-07-01`, on the
  *   Anthropic-operated platforms). Every model has its own cache, so a model switch is cold.
  * - No Claude 4.6+ model but Haiku 5.5 has a long-context price tier (a prompt over 100,000 tokens is
@@ -50,13 +44,12 @@ import { join } from 'node:path';
 import { MULTI_PROVIDER_ENTRIES, MULTI_PROVIDER_HARNESS_ACCESS, MULTI_REGISTRY_SOURCES } from './registry-multi.js';
 import { BUNDLED_SERVINGS, SERVING_SOURCES } from './registry-servings.js';
 
-const FETCHED_ON = '2026-10-08T00:00:00Z';
+const FETCHED_ON = '2026-12-24T00:00:00Z';
 /**
- * The snapshot date: the Anthropic facts are from 2026-10-08 (Claude Haiku 5.5 added), the OpenAI
- * facts from 2026-09-30, the other providers' from 2026-09-27 and the serving-host tariffs from
- * 2026-09-28.
+ * The snapshot date: the Anthropic, OpenAI and Google facts are from 2026-12-24, the other providers'
+ * from their own sources' dates (registry-multi.ts) and the serving-host tariffs from 2026-09-28.
  */
-const SNAPSHOT_ON = '2026-10-08T00:00:00Z';
+const SNAPSHOT_ON = '2026-12-24T00:00:00Z';
 const MILLION = 1_000_000;
 const PER_MESSAGE_EFFORT_BETA = 'mid-conversation-output-config-2026-07-01';
 /** Where per-message effort works: the Anthropic-operated platforms, not Bedrock or Google Cloud. */
@@ -65,12 +58,12 @@ const ALL_EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 /** The vendor pages behind the bundled snapshot, with the date each was read. */
 export const BUNDLED_REGISTRY_SOURCES: Readonly<Record<string, { readonly url: string; readonly fetchedOn: string }>> = Object.freeze({
-  S26: { url: 'https://code.claude.com/docs/en/model-config', fetchedOn: '2026-10-08' },
-  S27: { url: 'https://platform.claude.com/docs/en/models/overview', fetchedOn: '2026-10-08' },
-  S28: { url: 'https://platform.claude.com/docs/en/about-claude/pricing', fetchedOn: '2026-10-08' },
-  'ANT-DEPREC': { url: 'https://platform.claude.com/docs/en/about-claude/model-deprecations', fetchedOn: '2026-10-08' },
-  'ANT-EFFORT': { url: 'https://platform.claude.com/docs/en/build-with-claude/effort', fetchedOn: '2026-10-08' },
-  'ANT-RETENTION': { url: 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention', fetchedOn: '2026-10-08' },
+  S26: { url: 'https://code.claude.com/docs/en/model-config', fetchedOn: '2026-12-24' },
+  S27: { url: 'https://platform.claude.com/docs/en/models/overview', fetchedOn: '2026-12-24' },
+  S28: { url: 'https://platform.claude.com/docs/en/about-claude/pricing', fetchedOn: '2026-12-24' },
+  'ANT-DEPREC': { url: 'https://platform.claude.com/docs/en/about-claude/model-deprecations', fetchedOn: '2026-12-24' },
+  'ANT-EFFORT': { url: 'https://platform.claude.com/docs/en/build-with-claude/effort', fetchedOn: '2026-12-24' },
+  'ANT-RETENTION': { url: 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention', fetchedOn: '2026-12-24' },
   'OC-PROVIDERS': { url: 'https://opencode.ai/docs/providers/', fetchedOn: '2026-09-27' },
   'KILO-MODELS': { url: 'https://kilo.ai/models', fetchedOn: '2026-09-27' },
   'KILO-CATALOG': { url: 'https://kilo.ai/docs/code-with-ai/agents/custom-models', fetchedOn: '2026-09-27' },
@@ -158,10 +151,28 @@ function claude(facts: ClaudeFacts): RoutingModel {
 /** The §8.1 documentation baseline. Roles are hypotheses, not rankings; the router decides on evidence. */
 export const BUNDLED_MODEL_REGISTRY: ModelRegistry = Object.freeze({
   schemaVersion: '1.0',
-  snapshotId: 'multi-2026-10-08',
+  snapshotId: 'multi-2026-12-24',
   fetchedOn: SNAPSHOT_ON,
-  baselineModelId: 'claude-sonnet-5-5',
+  baselineModelId: 'claude-sonnet-5-6',
   entries: [
+    claude({
+      modelId: 'claude-opus-5-6', family: 'opus', displayName: 'Opus 5.6', contextTokens: MILLION, maxOutputTokens: 128_000,
+      prices: [4, 20, 0.2, 5, 8], priceSince: '2026-12-21', effortLevels: ALL_EFFORT, defaultEffort: 'medium', perMessageEffort: true,
+      status: 'active', releasedOn: '2026-12-21', retirementNotBefore: '2027-12-21', zdrEligible: false, requiredRetentionDays: 30,
+      capabilities: ['adaptive-thinking', 'thinking-always-on', 'effort', 'per-message-effort'],
+    }),
+    claude({
+      modelId: 'claude-sonnet-5-6', family: 'sonnet', displayName: 'Sonnet 5.6', contextTokens: MILLION, maxOutputTokens: 128_000,
+      prices: [2, 10, 0.1, 2.5, 4], priceSince: '2026-12-21', effortLevels: ALL_EFFORT, defaultEffort: 'medium', perMessageEffort: true,
+      status: 'active', releasedOn: '2026-12-21', retirementNotBefore: '2027-12-21', zdrEligible: true, requiredRetentionDays: null,
+      capabilities: ['adaptive-thinking', 'thinking-always-on', 'effort', 'per-message-effort'],
+    }),
+    claude({
+      modelId: 'claude-fable-5-2', family: 'fable', displayName: 'Fable 5.2', contextTokens: MILLION, maxOutputTokens: 128_000,
+      prices: [8, 40, 0.2, 10, 16], priceSince: '2026-11-09', effortLevels: ALL_EFFORT, defaultEffort: 'high', perMessageEffort: true,
+      status: 'active', releasedOn: '2026-11-09', retirementNotBefore: '2027-11-09', zdrEligible: false, requiredRetentionDays: 30,
+      capabilities: ['adaptive-thinking', 'thinking-always-on', 'effort', 'per-message-effort'],
+    }),
     claude({
       modelId: 'claude-opus-5-5', family: 'opus', displayName: 'Opus 5.5', contextTokens: MILLION, maxOutputTokens: 128_000,
       prices: [4, 20, 0.2, 5, 8], priceSince: '2026-09-22', effortLevels: ALL_EFFORT, defaultEffort: 'medium', perMessageEffort: true,
@@ -171,13 +182,13 @@ export const BUNDLED_MODEL_REGISTRY: ModelRegistry = Object.freeze({
     claude({
       modelId: 'claude-fable-5-1', family: 'fable', displayName: 'Fable 5.1', contextTokens: MILLION, maxOutputTokens: 128_000,
       prices: [10, 50, 0.25, 12.5, 20], priceSince: '2026-09-01', effortLevels: ALL_EFFORT, defaultEffort: 'high', perMessageEffort: true,
-      status: 'active', releasedOn: '2026-09-01', retirementNotBefore: '2027-09-01', zdrEligible: false, requiredRetentionDays: 30,
+      status: 'legacy', releasedOn: '2026-09-01', retirementNotBefore: '2027-09-01', zdrEligible: false, requiredRetentionDays: 30,
       capabilities: ['adaptive-thinking', 'thinking-always-on', 'effort', 'per-message-effort'],
     }),
     claude({
       modelId: 'claude-sonnet-5-5', family: 'sonnet', displayName: 'Sonnet 5.5', contextTokens: MILLION, maxOutputTokens: 128_000,
       prices: [2, 10, 0.1, 2.5, 4], priceSince: '2026-09-28', effortLevels: ALL_EFFORT, defaultEffort: 'high', perMessageEffort: true,
-      status: 'active', releasedOn: '2026-09-28', retirementNotBefore: '2027-09-28', zdrEligible: true, requiredRetentionDays: null,
+      status: 'legacy', releasedOn: '2026-09-28', retirementNotBefore: '2027-09-28', zdrEligible: true, requiredRetentionDays: null,
       capabilities: ['adaptive-thinking', 'effort', 'per-message-effort'],
     }),
     claude({
@@ -219,18 +230,19 @@ export const BUNDLED_MODEL_REGISTRY: ModelRegistry = Object.freeze({
     ...MULTI_PROVIDER_HARNESS_ACCESS,
   ],
   // OD-3: a route's baseline is the task's approved model when registered, else its harness's
-  // default here. Sonnet 5.5 is the Claude Code default and the registry-wide fallback
-  // (baselineModelId; it was Opus 5.5 until 2026-10-08). OpenCode and Kilo run several providers and
-  // have no default of their own: a main-session turn is routed against the session's own model and
-  // provider, and only a session model that is unknown or unregistered, or an owned worker with no
-  // approved model, falls back to baselineModelId. Codex's default is GPT-6.1 Sol (it was GPT-6
-  // Sol). Each baseline learns under its own key (learningSliceKey), so a change starts that
-  // harness's learning arms and first-try history afresh; the bare key stays pinned to Opus 5.5
+  // default here (each vendor's harness default on 2026-12-24; owner decision that day). Claude
+  // Code: Sonnet 5.6, also the registry-wide fallback (baselineModelId). Codex: GPT-6.3 Astra.
+  // Antigravity: Gemini Neon (its free and trial plans default to Gemini Helium). OpenCode and
+  // Kilo run several providers and have no default of their own: a main-session turn is routed
+  // against the session's own model and provider, and only a session model that is unknown or
+  // unregistered, or an owned worker with no approved model, falls back to baselineModelId. Each
+  // baseline learns under its own key (learningSliceKey), so a change starts that harness's
+  // learning arms and first-try history afresh; the bare key stays pinned to Opus 5.5
   // (BARE_KEY_BASELINE), so what was learned against Opus is kept and not read as Sonnet evidence.
   harnessDefaults: [
-    { harness: 'claude', baselineModelId: 'claude-sonnet-5-5' },
-    { harness: 'codex', baselineModelId: 'gpt-6.1-sol' },
-    { harness: 'antigravity', baselineModelId: 'gemini-3.8-flash' },
+    { harness: 'claude', baselineModelId: 'claude-sonnet-5-6' },
+    { harness: 'codex', baselineModelId: 'gpt-6.3-astra' },
+    { harness: 'antigravity', baselineModelId: 'gemini-4-neon' },
   ],
   // Serving hosts (R36, R38; design 3.2 and 3.3): which harness reaches which pinned host, through
   // the segment pinned in SERVING_HOSTS. OpenRouter and NVIDIA take an API key in the harness's
@@ -443,6 +455,9 @@ export type ClaudeCodeSubagentAlias = (typeof CLAUDE_CODE_SUBAGENT_ALIASES)[numb
 export const CLAUDE_CODE_ALIAS_SINCE: Readonly<Record<string, string>> = Object.freeze({
   'claude-sonnet-5-5': '2.1.284',
   'claude-haiku-5-5': '2.1.293',
+  'claude-fable-5-2': '2.1.321',
+  'claude-sonnet-5-6': '2.1.354',
+  'claude-opus-5-6': '2.1.354',
 });
 
 const VERSION_IN = /(?:^|[^0-9.])(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?![0-9])/;

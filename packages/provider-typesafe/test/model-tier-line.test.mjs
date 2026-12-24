@@ -1,8 +1,8 @@
 // Tiered routing, step 3 (owner decisions 2026-10-08): the main-session model line, on every harness, on that harness's own provider's
 // models. A hook cannot change a main session's model, so the session gets one short, honest line addressed to the model (a context)
-// where the harness has one, and to the person otherwise: "this looks hard (PROTECTED_AUTH): consider Opus 5.5 (/model opus)", or
-// "Sonnet 5.5 has failed this 3 times (not environmental): consider Opus 5.5", or, on routine work in a session on a dearer model than
-// its harness baseline, "Sonnet 5.5 would be enough". Rules only: no Jev call on the prompt path, no prompt text anywhere.
+// where the harness has one, and to the person otherwise: "this looks hard (PROTECTED_AUTH): consider Opus 5.6 (/model opus)", or
+// "Sonnet 5.6 has failed this 3 times (not environmental): consider Opus 5.6", or, on routine work in a session on a dearer model than
+// its harness baseline, "Sonnet 5.6 would be enough". Rules only: no Jev call on the prompt path, no prompt text anywhere.
 // Temporary homes, stub certifications, a stub engine that fails any request; no live call, no real harness.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ const kilo = await import('@jevris/adapter-kilocode');
 const opencode = await import('@jevris/adapter-opencode');
 const antigravity = await import('@jevris/adapter-antigravity');
 
-const NOW = Date.parse('2026-10-08T12:00:00Z');
+const NOW = Date.parse('2026-12-24T12:00:00Z');
 const MIN = 60_000;
 const PROMPT = 'PROMPT-TEXT-REWRITE-THE-BILLING-MODULE-5d1c';
 const TITLE = 'TITLE-TEXT-PAYMENTS-9e2a';
@@ -49,7 +49,7 @@ const prompt = (opts = {}) => event('task.requested', { ...opts, payload: { prom
 
 function ctx(dir, envelope, { mode = 'bounded-auto', traces = [], engine, extra = {}, adherence, killSwitchStopped = false, showsExplain } = {}) {
   // A new revision per event: the trigger filter coalesces events of one session at one revision.
-  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: `rev-${n}`, harnessVersion: '2.1.294', task: { objective: PROMPT }, ...(showsExplain === undefined ? {} : { showsExplain }), ...extra };
+  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: `rev-${n}`, harnessVersion: '2.1.354', task: { objective: PROMPT }, ...(showsExplain === undefined ? {} : { showsExplain }), ...extra };
   return {
     op: 'event', client: 'hook', scopes: ['observe'], workspace: { id: WS, root: dir }, body, home: dir, signal: new AbortController().signal,
     deadline: { budgetMs: 900, remainingMs: () => 2000, expired: () => false }, store: null, killSwitchStopped, engine, trace: (e) => traces.push(e), mode, jevAssist: 'classify',
@@ -62,7 +62,7 @@ function record(features, harness) {
     id: `cert-${harness}-1`, schemaVersion: '1.0', harness, actuatorId: `${harness}-hooks`, harnessVersionRange: { minimum: '0.0.1', maximumExclusive: '99.0.0' },
     operatingSystems: ['darwin', 'linux', 'win32'], models: [], tools: [], limitations: [], fixtureSuiteHash: `sha256:${'a'.repeat(64)}`,
     features: features.map((featureId) => ({ featureId, status: 'certified', reasonCode: 'FIXTURES_PASSED' })),
-    certifiedAt: '2026-09-01T00:00:00Z', expiresAt: '2026-12-01T00:00:00Z', signature: 'sig',
+    certifiedAt: '2026-09-01T00:00:00Z', expiresAt: '2027-03-01T00:00:00Z', signature: 'sig',
   };
 }
 const certifiedFor = (harness, features = ['hooks.route', 'hooks.context']) => provider.recordsCertificationSource(async () => [record(features, harness)]);
@@ -91,8 +91,8 @@ function lineSystem({ certs, os = 'linux' } = {}) {
 
 const HARD = () => core.tierSignalsOf({ hints: { title: TITLE, paths: ['src/billing/a.ts'], checkIds: ['t1'] }, riskReasons: ['PROTECTED_AUTH'] });
 const ROUTINE = () => core.tierSignalsOf({ hints: { title: 'review the notes', paths: ['docs/notes.md'], checkIds: [] } });
-const SONNET = 'claude-sonnet-5-5';
-const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-5', baselineModelId: SONNET, basis: 'tier-rule', reasonCodes: ['TIER_MIGRATION'], atMs: NOW, ...over });
+const SONNET = 'claude-sonnet-5-6';
+const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-6', baselineModelId: SONNET, basis: 'tier-rule', reasonCodes: ['TIER_MIGRATION'], atMs: NOW, ...over });
 
 async function nameOf(dir, modelId) {
   const registry = await core.loadModelRegistry({ home: dir });
@@ -125,14 +125,16 @@ test('modelTierLine: fixed templates over names, a command and codes: hard, repe
 
 test('switchCommandFor: Claude Code /model <alias> only where the alias means the model, else its id; Codex /model; Kilo, OpenCode and Antigravity name no command', async (t) => {
   const registry = await core.loadModelRegistry({ home: home(t) });
-  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-5', NOW, '2.1.294'), '/model opus');
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-6', NOW, '2.1.354'), '/model opus');
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-5', NOW, '2.1.354'), '/model claude-opus-5-5', 'an older Opus is not what the alias means: its id');
   assert.equal(provider.switchCommandFor('claude', registry, 'claude-haiku-5-5', NOW, '2.1.294'), '/model haiku');
   assert.equal(provider.switchCommandFor('claude', registry, 'claude-sonnet-5', NOW, '2.1.294'), '/model claude-sonnet-5', 'an older Sonnet is not what the alias means: its id');
   // Amended 2026-10-08: on a Claude Code older than 2.1.293 (or of unknown version) `haiku` is Haiku 4.5, so the command names the id.
   assert.equal(provider.switchCommandFor('claude', registry, 'claude-haiku-5-5', NOW, '2.1.292'), '/model claude-haiku-5-5');
   assert.equal(provider.switchCommandFor('claude', registry, 'claude-haiku-5-5', NOW), '/model claude-haiku-5-5');
   assert.equal(provider.switchCommandFor('claude', registry, 'claude-haiku-5-5', NOW, '2.1.293'), '/model haiku');
-  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-5', NOW, null), '/model opus', 'opus has no version gate');
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-6', NOW, '2.1.353'), '/model claude-opus-5-6');
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-6', NOW, null), '/model claude-opus-5-6', 'an unknown version proves no gated alias');
   assert.equal(provider.switchCommandFor('codex', registry, 'gpt-6-astra', NOW), '/model');
   for (const harness of ['kilocode', 'opencode', 'antigravity']) assert.equal(provider.switchCommandFor(harness, registry, 'gpt-6-astra', NOW), null, harness);
   assert.equal(provider.claudeAlias(registry, 'gpt-6-astra', NOW), null);
@@ -146,7 +148,7 @@ for (const os of ['darwin', 'linux', 'win32']) {
     const { engine, calls, records } = stubEngine();
     const sys = lineSystem({ certs: certifiedFor('claude'), os });
     const traces = [];
-    const opus = await nameOf(dir, 'claude-opus-5-5');
+    const opus = await nameOf(dir, 'claude-opus-5-6');
     const result = await sys.subscriber.handle(ctx(dir, prompt({ model: SONNET }), { engine, traces, extra: { tierSignals: HARD(), sessionModel: SONNET } }));
     const text = `Jevris: this looks hard (PROTECTED_AUTH): consider switching to ${opus} (/model opus), or give the hard part to a subagent with model: opus. Advice only; nothing was changed.${MODEL_NOTE}`;
     assert.deepEqual(result.hookOutcome, { kind: 'context', text });
@@ -164,7 +166,7 @@ for (const os of ['darwin', 'linux', 'win32']) {
     assert.equal(records[0].specId, 'model-tier');
     assert.ok(records[0].reasonCodes.includes('TIER_MAIN_LINE_QUEUED') && records[0].reasonCodes.includes('TIER_MAIN_DIRECTION_UP') && records[0].reasonCodes.includes('TIER_SOURCE_RULE'));
     const lines = core.modelTierLines({ specId: records[0].specId, reasonCodes: records[0].reasonCodes, proposedAction: records[0].action });
-    assert.match(lines[0], /^Model tier: step up, claude-opus-5-5 against the baseline claude-sonnet-5-5\. Rules-based default - not a learned route, not a signed prior\./);
+    assert.match(lines[0], /^Model tier: step up, claude-opus-5-6 against the baseline claude-sonnet-5-6\. Rules-based default - not a learned route, not a signed prior\./);
     assert.doesNotMatch(JSON.stringify([result, records, lines, traces]), /PROMPT-TEXT|TITLE-TEXT/);
     // Delivered: nothing waits, and the same line is not repeated.
     assert.equal(sys.store.count(WS, 'sess-line'), 0);
@@ -238,12 +240,12 @@ test('silence when the session is already on the right tier or a gate applies: a
     return { r, reason: traces.at(-1)?.reasonCode };
   };
   assert.equal((await run()).r.hookOutcome.kind, 'context', 'the baseline case speaks');
-  const pinned = await run({ extra: { pins: { modelPin: 'claude-sonnet-5-5', effortPin: null } } });
+  const pinned = await run({ extra: { pins: { modelPin: SONNET, effortPin: null } } });
   assert.deepEqual([pinned.r.hookOutcome.kind, pinned.reason], ['observe', 'TIER_LINE_PINNED']);
   const killed = await run({}, { killSwitchStopped: true });
   assert.equal(killed.r.hookOutcome.kind, 'observe', 'the kill switch stops the subscriber before any handler');
-  // The session already runs the top rung: no step up exists to name (Opus 5.5; Fable 5.1 is never a rung).
-  const top = await run({ model: 'claude-opus-5-5' });
+  // The session already runs the top rung: no step up exists to name (Opus 5.6; Fable 5.1 is never a rung).
+  const top = await run({ model: 'claude-opus-5-6' });
   assert.deepEqual([top.r.hookOutcome.kind, top.reason], ['observe', 'TIER_LINE_NO_STEP_UP_RUNG']);
   // A lockfile alone is not a step up; a task nothing is known about says nothing.
   const lock = await run({ extra: { tierSignals: core.tierSignalsOf({ hints: { title: TITLE, paths: ['package-lock.json'], checkIds: ['t'] } }) } });
@@ -280,7 +282,7 @@ test('the session tier memo of `jevris route` is used when the task is not linke
   // A memo's step down alone does not make a line: only the rules' read-only or low-risk-bounded signal does.
   const down = lineSystem({ certs: certifiedFor('claude') });
   core.noteSessionTier(WS, 'sess-line', memo({ tier: 'step-down', targetModelId: 'claude-haiku-5-5', basis: 'tier-jev', reasonCodes: ['TIER_JEV_ACCEPTED'] }));
-  assert.equal((await down.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-5' }), { engine, extra: { sessionModel: 'claude-opus-5-5' } }))).hookOutcome.kind, 'observe');
+  assert.equal((await down.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-6' }), { engine, extra: { sessionModel: 'claude-opus-5-6' } }))).hookOutcome.kind, 'observe');
 });
 
 test('"this looks routine": only on a session on a dearer model than its harness baseline, only from the rules\' read-only or low-risk-bounded signal, and the line names the harness baseline', async (t) => {
@@ -288,7 +290,7 @@ test('"this looks routine": only on a session on a dearer model than its harness
   const { engine } = stubEngine();
   const sonnetName = await nameOf(dir, SONNET);
   const sys = lineSystem({ certs: certifiedFor('claude') });
-  const opusSession = await sys.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-5' }), { engine, extra: { tierSignals: ROUTINE(), sessionModel: 'claude-opus-5-5' } }));
+  const opusSession = await sys.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-6' }), { engine, extra: { tierSignals: ROUTINE(), sessionModel: 'claude-opus-5-6' } }));
   assert.deepEqual(opusSession.hookOutcome, { kind: 'context', text: `Jevris: this looks routine (read-only work): ${sonnetName} would be enough (/model sonnet). Advice only; nothing was changed.${MODEL_NOTE}` });
   assert.equal(opusSession.reasonCode, 'TIER_LINE_DOWN');
   // A Sonnet session is on its harness's baseline: silence means it is on the right tier.
@@ -298,10 +300,10 @@ test('"this looks routine": only on a session on a dearer model than its harness
   assert.equal(traces.at(-1).reasonCode, 'TIER_LINE_ALREADY_ON_TIER');
   // Work that is not clearly routine (a source file) says nothing, even on Opus.
   const code = lineSystem({ certs: certifiedFor('claude') });
-  assert.equal((await code.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-5' }), { engine, extra: { tierSignals: core.tierSignalsOf({ hints: { title: TITLE, paths: ['src/a.ts'], checkIds: [] } }), sessionModel: 'claude-opus-5-5' } }))).hookOutcome.kind, 'observe');
+  assert.equal((await code.subscriber.handle(ctx(dir, prompt({ model: 'claude-opus-5-6' }), { engine, extra: { tierSignals: core.tierSignalsOf({ hints: { title: TITLE, paths: ['src/a.ts'], checkIds: [] } }), sessionModel: 'claude-opus-5-6' } }))).hookOutcome.kind, 'observe');
   // Down never rides a failure event.
   const failing = lineSystem({ certs: certifiedFor('claude') });
-  const failure = (nth) => ctx(dir, event('tool.failed', { toolName: 'Bash', model: 'claude-opus-5-5' }), { engine, extra: { tierSignals: ROUTINE(), sessionModel: 'claude-opus-5-5', repair: { maxAttempts: 9 }, failure: FAIL() } });
+  const failure = (nth) => ctx(dir, event('tool.failed', { toolName: 'Bash', model: 'claude-opus-5-6' }), { engine, extra: { tierSignals: ROUTINE(), sessionModel: 'claude-opus-5-6', repair: { maxAttempts: 9 }, failure: FAIL() } });
   await failing.subscriber.handle(failure(1));
   assert.equal((await failing.subscriber.handle(failure(2))).hookOutcome.kind, 'observe');
 });
@@ -310,10 +312,10 @@ test('"this looks routine": only on a session on a dearer model than its harness
 
 const FAIL = (over = {}) => ({ toolClass: 'shell', exitClass: 'nonzero', family: 'shell:nonzero', signature: 'aaaaaaaaaaaaaaaa', commandDigest: 'cccccccccccccccc', environmental: false, elapsed: 'lt10s', present: [], ...over });
 
-test('a repeated failure that is not environmental, at the repair limit, gets "Sonnet 5.5 has failed this N times"; an environmental one, or one under the limit, gets nothing; no failure text anywhere', async (t) => {
+test('a repeated failure that is not environmental, at the repair limit, gets "Sonnet 5.6 has failed this N times"; an environmental one, or one under the limit, gets nothing; no failure text anywhere', async (t) => {
   const dir = home(t);
   const { engine, calls, records } = stubEngine();
-  const opus = await nameOf(dir, 'claude-opus-5-5');
+  const opus = await nameOf(dir, 'claude-opus-5-6');
   const sonnet = await nameOf(dir, SONNET);
   const failed = (extra = {}) => ctx(dir, event('tool.failed', { toolName: 'Bash', payload: { error: FAILURE_TEXT } }), { engine, extra: { sessionModel: SONNET, repair: { maxAttempts: 2 }, failure: FAIL(), ...extra } });
   const sys = lineSystem({ certs: certifiedFor('claude') });
@@ -349,9 +351,9 @@ test('delivered advice is opened for adherence (main-route, the tier-up slice) a
   const send = (session = 'sess-line') => sys.subscriber.handle(ctx(dir, prompt({ model: SONNET, sessionId: session }), { engine, adherence, extra: { tierSignals: HARD(), sessionModel: SONNET } }));
   assert.equal((await send()).hookOutcome.kind, 'context');
   assert.equal(opened.length, 1);
-  assert.deepEqual({ ...opened[0], decisionId: 'x' }, { decisionId: 'x', sessionId: 'sess-line', adviceKind: 'main-route', slice: 'tier-up', advisedModel: 'claude-opus-5-5', currentModel: SONNET, atMs: NOW });
+  assert.deepEqual({ ...opened[0], decisionId: 'x' }, { decisionId: 'x', sessionId: 'sess-line', adviceKind: 'main-route', slice: 'tier-up', advisedModel: 'claude-opus-5-6', currentModel: SONNET, atMs: NOW });
   assert.equal(opened[0].decisionId, 'd-rec-1', 'the advisory decision explain shows its adherence under');
-  assert.deepEqual(asked.at(-1), { sessionId: 'sess-line', adviceKind: 'main-route', slice: 'tier-up', advisedModel: 'claude-opus-5-5' });
+  assert.deepEqual(asked.at(-1), { sessionId: 'sess-line', adviceKind: 'main-route', slice: 'tier-up', advisedModel: 'claude-opus-5-6' });
   // Not followed once: still said (after the quiet period). Twice: the line stops for this session.
   overrides = 1;
   sys.clock.now = NOW + 31 * MIN;
@@ -424,9 +426,9 @@ for (const [harness, adapter] of [['kilocode', kilo], ['opencode', opencode]]) {
     assert.equal(switched.hookOutcome.kind, 'observe');
     assert.equal((await send(lineSystem({ certs: certifiedFor(harness) }), { tierTurn: 'none' })).hookOutcome.kind, 'context', 'advice-only turns still get the line');
     // An Anthropic session on the same harness points at Anthropic rungs; a session model Jevris does not know has no baseline.
-    await seen(dir, harness, ['claude-sonnet-5-5', 'claude-opus-5-5']);
-    const claudeSession = await lineSystem({ certs: certifiedFor(harness) }).subscriber.handle(ctx(dir, prompt({ harness, model: 'anthropic/claude-sonnet-5-5' }), { engine, extra: { tierSignals: HARD() } }));
-    assert.match(claudeSession.hookOutcome.text, /Opus 5\.5/);
+    await seen(dir, harness, ['claude-sonnet-5-6', 'claude-opus-5-6']);
+    const claudeSession = await lineSystem({ certs: certifiedFor(harness) }).subscriber.handle(ctx(dir, prompt({ harness, model: 'anthropic/claude-sonnet-5-6' }), { engine, extra: { tierSignals: HARD() } }));
+    assert.match(claudeSession.hookOutcome.text, /Opus 5\.6/);
     const unknown = await lineSystem({ certs: certifiedFor(harness) }).subscriber.handle(ctx(dir, prompt({ harness, model: 'openai/some-future-model' }), { engine, extra: { tierSignals: HARD() } }));
     assert.equal(unknown.hookOutcome.kind, 'observe');
     // A tool event shows nothing on these harnesses: a line waits for the next chat message and is handed over there.

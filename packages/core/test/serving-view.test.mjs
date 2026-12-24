@@ -46,8 +46,8 @@ test('R55: consent states: a revoked gateway, a host a gateway forwards to, a ho
   // Kilo's gateway forwards to OpenRouter: OpenRouter revoked blocks Kilo too.
   const kilo = view('kilocode', 'kilo/moonshotai/kimi-k3', { seen: [{ raw: 'kilo/z-ai/glm-5.3', servingHost: 'kilo' }], read: consent({ openrouter: 'PROVIDER_CONSENT_REVOKED' }) });
   assert.deepEqual([kilo.servingHost, kilo.hostDecision, kilo.hostReasonCode, kilo.consent.host], ['kilo', 'not-switched', 'HOST_CONSENT_REVOKED', 'blocked']);
-  // NVIDIA has no consent text (owner: no text), and its GLM-5.3 price is a free tier: an estimate.
-  const nvidia = servingView({ registry: R, harness: 'opencode', sessionSpelling: 'moonshotai/kimi-k3', targetSpelling: 'nvidia/z-ai/glm-5.3', read: consent({ nvidia: 'granted' }), signedIn: [] });
+  // NVIDIA has no consent text (owner: no text), and its GLM-5.3 Flash price is a free tier: an estimate.
+  const nvidia = servingView({ registry: R, harness: 'opencode', sessionSpelling: 'moonshotai/kimi-k3', targetSpelling: 'nvidia/z-ai/glm-5.3-flash', read: consent({ nvidia: 'granted' }), signedIn: [] });
   assert.deepEqual([nvidia.targetServingHost, nvidia.tariffBasis, nvidia.tariffSource, nvidia.consent], ['nvidia', 'maker-price-estimate', null, { host: 'no-text', maker: 'granted' }]);
   // The maker behind the gateway not consented: the spelling is shown, and not switched for the pair.
   const pair = view('opencode', 'openrouter/moonshotai/kimi-k3', { seen: [GLM_OR], read: consent({ zai: 'PROVIDER_CONSENT_MISSING' }) });

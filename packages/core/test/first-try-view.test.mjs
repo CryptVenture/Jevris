@@ -87,13 +87,13 @@ test('the assignment still draws against the shares the views report (decideFirs
 });
 
 const harnessTable = [
-  ['claude', { on: true, first: 'claude-haiku-5-5', baseline: 'claude-sonnet-5-5' }],
-  ['codex', { on: true, first: 'gpt-6-luna', baseline: 'gpt-6.1-sol' }],
-  ['antigravity', { on: false, reasonCode: 'NO_CHEAPER_RUNG', baseline: 'gemini-3.8-flash', strongerIsPreview: true }],
+  ['claude', { on: true, first: 'claude-haiku-5-5', baseline: 'claude-sonnet-5-6' }],
+  ['codex', { on: true, first: 'gpt-6.2-sol', baseline: 'gpt-6.3-astra' }],
+  ['antigravity', { on: true, first: 'gemini-helium', baseline: 'gemini-4-neon' }],
   // Kilo and OpenCode have no default of their own: they run whichever provider the session runs, so the registry alone
   // has no ladder for them (never the Claude ladder). The route's baseline is the session's model (owner correction 2026-10-08).
-  ['kilocode', { on: false, reasonCode: 'BASELINE_NOT_ELIGIBLE', baseline: 'claude-sonnet-5-5', strongerIsPreview: false }],
-  ['opencode', { on: false, reasonCode: 'BASELINE_NOT_ELIGIBLE', baseline: 'claude-sonnet-5-5', strongerIsPreview: false }],
+  ['kilocode', { on: false, reasonCode: 'BASELINE_NOT_ELIGIBLE', baseline: 'claude-sonnet-5-6', strongerIsPreview: false }],
+  ['opencode', { on: false, reasonCode: 'BASELINE_NOT_ELIGIBLE', baseline: 'claude-sonnet-5-6', strongerIsPreview: false }],
 ];
 for (const [harness, want] of harnessTable) {
   test(`harnessFirstTry: ${harness} from the real registry`, () => {
@@ -111,31 +111,42 @@ for (const [harness, want] of harnessTable) {
   });
 }
 
-test('harnessFirstTry: a retired or unavailable first-try model is not a rung; with Sonnet 5.5 as the baseline nothing cheaper is left', () => {
+/** The real registry with Antigravity on the model it defaulted to before Gemini Neon: no cheaper rung, a preview above. */
+const AGY_ON_FLASH = { ...REGISTRY, harnessDefaults: REGISTRY.harnessDefaults.map((row) => (row.harness === 'antigravity' ? { ...row, baselineModelId: 'gemini-3.8-flash' } : row)) };
+
+test('harnessFirstTry: a baseline with no cheaper rung has no first try, and says when its stronger model is a preview', () => {
+  const got = harnessFirstTry({ registry: AGY_ON_FLASH, harness: 'antigravity', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
+  const preview = { ...AGY_ON_FLASH, entries: AGY_ON_FLASH.entries.filter((e) => e.provider !== 'google' || ['gemini-3.8-flash', 'gemini-3.1-pro-preview'].includes(e.modelId)) };
+  const onlyPreview = harnessFirstTry({ registry: preview, harness: 'antigravity', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
+  assert.deepEqual([got.on, got.reasonCode, got.baselineModelId], [false, 'NO_CHEAPER_RUNG', 'gemini-3.8-flash']);
+  assert.deepEqual([onlyPreview.on, onlyPreview.reasonCode, onlyPreview.strongerIsPreview], [false, 'NO_CHEAPER_RUNG', true]);
+});
+
+test('harnessFirstTry: a retired or unavailable first-try model is not a rung; with Sonnet 5.6 as the baseline nothing cheaper is left', () => {
   const retire = (modelId, patch) => ({ ...REGISTRY, entries: REGISTRY.entries.map((e) => (e.modelId === modelId ? { ...e, ...patch(e) } : e)) });
   const retired = retire('claude-haiku-5-5', (e) => ({ lifecycle: { ...e.lifecycle, status: 'retired' } }));
   const noRung = harnessFirstTry({ registry: retired, harness: 'claude', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
-  assert.deepEqual([noRung.on, noRung.reasonCode, noRung.baselineModelId], [false, 'NO_CHEAPER_RUNG', 'claude-sonnet-5-5']);
+  assert.deepEqual([noRung.on, noRung.reasonCode, noRung.baselineModelId], [false, 'NO_CHEAPER_RUNG', 'claude-sonnet-5-6']);
   const unavailable = retire('claude-haiku-5-5', () => ({ health: 'unavailable' }));
   assert.equal(harnessFirstTry({ registry: unavailable, harness: 'claude', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW }).on, false);
 });
 
-test('harnessFirstTry: Haiku 5.5 is the smallest tier, the first try only because Sonnet 5.5 is the baseline; from an Opus 5.5 baseline Sonnet 5.5 is cheaper and displaces it (owner decisions 2026-10-08)', () => {
+test('harnessFirstTry: Haiku 5.5 is the smallest tier, the first try only because Sonnet 5.6 is the baseline; from an Opus 5.5 baseline Sonnet 5.6 is cheaper and displaces it (owner decisions 2026-10-08)', () => {
   const got = harnessFirstTry({ registry: REGISTRY, harness: 'claude', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
   assert.equal(got.candidate.modelId, 'claude-haiku-5-5');
-  assert.equal(got.candidate.stepUpModelIds[0], 'claude-sonnet-5-5');
-  assert.deepEqual([...got.candidate.stepUpModelIds].slice(0, 2), ['claude-sonnet-5-5', 'claude-opus-5-5']);
+  assert.equal(got.candidate.stepUpModelIds[0], 'claude-sonnet-5-6');
+  assert.deepEqual([...got.candidate.stepUpModelIds].slice(0, 2), ['claude-sonnet-5-6', 'claude-opus-5-6']);
   const opusDefault = { ...REGISTRY, harnessDefaults: REGISTRY.harnessDefaults.map((row) => (row.harness === 'claude' ? { ...row, baselineModelId: 'claude-opus-5-5' } : row)) };
   const fromOpus = harnessFirstTry({ registry: opusDefault, harness: 'claude', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
-  assert.equal(fromOpus.candidate.modelId, 'claude-sonnet-5-5');
+  assert.equal(fromOpus.candidate.modelId, 'claude-sonnet-5-6');
   assert.ok(fromOpus.candidate.ladder.some((rung) => rung.modelId === 'claude-haiku-5-5'), 'Haiku 5.5 is on the ladder, as the rung below');
   assert.equal(fromOpus.candidate.stepUpModelIds[0], 'claude-opus-5-5');
 });
 
 test('harnessFirstTry: with no preview above its baseline the harness says its stronger model is not a preview; a harness the registry does not reach is off with its baseline', () => {
-  const noPreview = { ...REGISTRY, entries: REGISTRY.entries.filter((e) => e.lifecycle?.status !== 'preview') };
+  const noPreview = { ...AGY_ON_FLASH, entries: REGISTRY.entries.filter((e) => e.lifecycle?.status !== 'preview') };
   const got = harnessFirstTry({ registry: noPreview, harness: 'antigravity', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
   assert.deepEqual([got.on, got.reasonCode, got.strongerIsPreview], [false, 'NO_CHEAPER_RUNG', false]);
   const unreached = harnessFirstTry({ registry: { ...REGISTRY, harnessAccess: [] }, harness: 'claude', volume: VOLUME, overhead: OVERHEAD, nowMs: NOW });
-  assert.deepEqual([unreached.on, unreached.reasonCode, unreached.baselineModelId], [false, 'BASELINE_NOT_ELIGIBLE', 'claude-sonnet-5-5']);
+  assert.deepEqual([unreached.on, unreached.reasonCode, unreached.baselineModelId], [false, 'BASELINE_NOT_ELIGIBLE', 'claude-sonnet-5-6']);
 });

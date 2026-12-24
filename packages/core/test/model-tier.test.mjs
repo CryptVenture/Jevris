@@ -117,21 +117,25 @@ test('the signals are content-free: counts, categories and codes, never a path o
 });
 
 test('ladders are provider-neutral: each harness gets the rungs of the provider its baseline belongs to', async () => {
-  // Claude Code, Sonnet 5.5 baseline: Haiku 5.5 below, Opus 5.5 above. Fable 5.1 (not ZDR eligible) and the legacy models are never rungs.
-  const claude = ladderOf('claude-sonnet-5-5');
-  assert.deepEqual(idsOf(claude), ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']);
+  // Claude Code, Sonnet 5.6 baseline: Haiku 5.5 below; Opus 5.6 then Opus 5.5 above (one price, newer first). Fable and the legacy models are never rungs.
+  const claude = ladderOf('claude-sonnet-5-6');
+  assert.deepEqual(idsOf(claude), ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-opus-5-5']);
   assert.deepEqual([claude.baselineIndex, claude.stepDownIndex, claude.stepUpIndex], [1, 0, 2]);
-  assert.deepEqual([...claude.stepUpModelIds], ['claude-opus-5-5']);
+  assert.deepEqual([...claude.stepUpModelIds], ['claude-opus-5-6', 'claude-opus-5-5']);
   // Codex, GPT-6.1 Sol baseline: OpenAI's own rungs, a sibling at almost the same price (GPT-5.6 Terra) is not a tier.
   const codex = ladderOf('gpt-6.1-sol');
   assert.ok(codex.candidates.every((c) => c.provider === 'openai'), JSON.stringify(idsOf(codex)));
-  assert.deepEqual(idsOf(codex), ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-6-astra']);
-  assert.equal(idsOf(codex)[codex.stepDownIndex], 'gpt-6-luna', 'the newest cheaper rung, as the first try names it');
+  assert.deepEqual(idsOf(codex), ['gpt-6-luna', 'gpt-5.6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-6.3-astra', 'gpt-6.2-astra']);
+  assert.equal(idsOf(codex)[codex.stepDownIndex], 'gpt-6.1-terra', 'the nearest cheaper rung');
   assert.equal(idsOf(codex)[codex.stepUpIndex], 'gpt-5.6-sol');
-  // Antigravity, Gemini 3.8 Flash baseline: Google has no other active rung a tier away (3.7 Flash is a sibling, 3.1 Pro a preview), so nothing to step to.
-  const agy = ladderOf('gemini-3.8-flash');
-  assert.deepEqual(idsOf(agy), ['gemini-3.8-flash']);
-  assert.deepEqual([agy.stepDownIndex, agy.stepUpIndex, [...agy.stepUpModelIds]], [null, null, []]);
+  // The Codex baseline itself (GPT-6.3 Astra).
+  const astra = ladderOf('gpt-6.3-astra');
+  assert.deepEqual(idsOf(astra), ['gpt-6.2-sol', 'gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-6.3-astra', 'gpt-6-astra']);
+  assert.deepEqual([astra.stepDownIndex, astra.stepUpIndex, [...astra.stepUpModelIds]], [0, 4, ['gpt-6-astra']]);
+  // Antigravity, Gemini Neon baseline: 3.8 Flash, Hydrogen and Helium below, Carbon above; 3.7 Flash (deprecated) and previews are not rungs.
+  const agy = ladderOf('gemini-4-neon');
+  assert.deepEqual(idsOf(agy), ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-4-neon', 'gemini-4-carbon']);
+  assert.deepEqual([agy.stepDownIndex, agy.stepUpIndex, [...agy.stepUpModelIds]], [2, 4, ['gemini-4-carbon']]);
   // Kilo and OpenCode run whatever provider the session runs: each session model gets its own provider's ladder.
   for (const [model, provider] of [['gpt-6-sol', 'openai'], ['claude-opus-5-5', 'anthropic'], ['grok-4.7', 'xai'], ['glm-5.3', 'zai'], ['gemini-3.8-flash', 'google']]) {
     // The administrator's region policy decides which providers' models are eligible at all (xAI is US-hosted, Z.ai Singapore).
@@ -170,6 +174,7 @@ async function tierDecision(baselineModelId, input, models = eligible()) {
 test('never Fable 5.1 (not ZDR eligible) unless it is the baseline; a model must be active and a real price step', async () => {
   assert.ok(!idsOf(ladderOf('claude-opus-5-5')).includes('claude-fable-5-1'), 'Opus 5.5 does not step up to Fable');
   assert.ok(!ladderOf('claude-sonnet-5-5').stepUpModelIds.includes('claude-fable-5-1'));
+  for (const baseline of ['claude-sonnet-5-6', 'claude-opus-5-5', 'claude-opus-5-6']) assert.ok(!idsOf(ladderOf(baseline)).some((id) => id.startsWith('claude-fable-')), `${baseline}: Fable is not a rung`);
   const fable = ladderOf('claude-fable-5-1');
   assert.equal(fable.candidates[fable.baselineIndex].modelId, 'claude-fable-5-1', 'a Fable session keeps its own model as the baseline');
   assert.equal(fable.stepUpIndex, null);
@@ -180,8 +185,29 @@ test('never Fable 5.1 (not ZDR eligible) unless it is the baseline; a model must
   assert.deepEqual(ladderOf('claude-sonnet-5-5', eligible().filter((m) => m.provider !== 'anthropic')), { none: true, reasonCode: 'TIER_BASELINE_NOT_ELIGIBLE' });
 });
 
+test('owner decision 2026-12-24: Opus 5.6 is the step-up though it is not ZDR eligible; a zero-data-retention workspace never gets it and steps up to Opus 5.5; Fable stays off', async () => {
+  const hard = { hints: { paths: ['src/auth/login.ts'], checkIds: ['test'] } };
+  assert.equal(REGISTRY.entries.find((m) => m.modelId === 'claude-opus-5-6').dataGovernance.zdrEligible, false);
+  assert.equal((await tierDecision('claude-sonnet-5-6', hard)).targetModelId, 'claude-opus-5-6');
+  // The router's data-retention gate removes it before the ladder is built.
+  const zdr = eligible({ zeroDataRetention: true });
+  assert.ok(!zdr.some((m) => ['claude-opus-5-6', 'claude-fable-5-1', 'claude-fable-5-2'].includes(m.modelId)));
+  const ladder = ladderOf('claude-sonnet-5-6', zdr);
+  assert.deepEqual([...ladder.stepUpModelIds], ['claude-opus-5-5']);
+  assert.equal((await tierDecision('claude-sonnet-5-6', hard, zdr)).targetModelId, 'claude-opus-5-5');
+});
+
+test('two rungs at one price: the newer release comes first', () => {
+  const at = (id) => ladderOf('claude-sonnet-5-6').candidates.find((c) => c.modelId === id).attemptMicroUsd;
+  assert.equal(at('claude-opus-5-6'), at('claude-opus-5-5'));
+  // By release date, not by id: with the dates swapped the order swaps.
+  const swapped = eligible().map((m) => (m.modelId === 'claude-opus-5-5' ? { ...m, lifecycle: { ...m.lifecycle, releasedOn: '2026-12-22T00:00:00Z' } } : m));
+  assert.deepEqual([...ladderOf('claude-sonnet-5-6').stepUpModelIds], ['claude-opus-5-6', 'claude-opus-5-5']);
+  assert.deepEqual([...ladderOf('claude-sonnet-5-6', swapped).stepUpModelIds], ['claude-opus-5-5', 'claude-opus-5-6']);
+});
+
 test('the ladder uses only the models the caller passes: an ineligible rung is never offered', async () => {
-  const noOpus = eligible().filter((m) => m.modelId !== 'claude-opus-5-5');
+  const noOpus = eligible().filter((m) => m.family !== 'opus');
   const claude = ladderOf('claude-sonnet-5-5', noOpus);
   assert.deepEqual(idsOf(claude), ['claude-haiku-5-5', 'claude-sonnet-5-5']);
   assert.equal(claude.stepUpIndex, null);
@@ -197,11 +223,11 @@ test('the rules\' tier on each harness\'s own models, labelled as a rules-based 
   const plain = { hints: { title: 'adjust the pagination', paths: ['src/page.ts', 'src/list.ts'], checkIds: ['test'] }, risk: 'medium' };
   const cases = [
     // [harness, session model, step-up target, step-down target]
-    ['claude', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'],
-    ['codex', 'gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-6-luna'],
+    ['claude', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'],
+    ['codex', 'gpt-6.3-astra', 'gpt-6-astra', 'gpt-6.2-sol'],
     ['kilocode', 'gpt-6-sol', 'gpt-5.6-sol', 'gpt-6-luna'],
-    ['opencode', 'claude-opus-5-5', null, 'claude-sonnet-5-5'],
-    ['antigravity', 'gemini-3.8-flash', null, null],
+    ['opencode', 'claude-opus-5-5', null, 'claude-sonnet-5-6'],
+    ['antigravity', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-helium'],
   ];
   for (const [harness, model, up, down] of cases) {
     const baseline = sessionBaseline(REGISTRY, harness, model);
@@ -232,9 +258,9 @@ test('a session baseline is the session\'s own model; a harness with no default 
   assert.equal(harnessHasDefault(REGISTRY, 'antigravity'), true);
   assert.equal(harnessHasDefault(REGISTRY, 'kilocode'), false);
   assert.equal(harnessHasDefault(REGISTRY, 'opencode'), false);
-  assert.equal(sessionBaseline(REGISTRY, 'claude', null), 'claude-sonnet-5-5');
-  assert.equal(sessionBaseline(REGISTRY, 'codex', null), 'gpt-6.1-sol');
-  assert.equal(sessionBaseline(REGISTRY, 'antigravity', 'not-a-model'), 'gemini-3.8-flash');
+  assert.equal(sessionBaseline(REGISTRY, 'claude', null), 'claude-sonnet-5-6');
+  assert.equal(sessionBaseline(REGISTRY, 'codex', null), 'gpt-6.3-astra');
+  assert.equal(sessionBaseline(REGISTRY, 'antigravity', 'not-a-model'), 'gemini-4-neon');
   for (const harness of ['kilocode', 'opencode']) {
     assert.equal(sessionBaseline(REGISTRY, harness, 'gpt-6.1-sol'), 'gpt-6.1-sol', harness);
     assert.equal(sessionBaseline(REGISTRY, harness, 'gemini-3.8-flash'), 'gemini-3.8-flash', harness);
@@ -256,10 +282,10 @@ test('the question is fixed text that depends on the number of candidates only',
 });
 
 test('the note carries ids, codes and the label, no text', async () => {
-  const d = await tierDecision('claude-sonnet-5-5', { hints: { paths: ['src/auth/login.ts'], checkIds: ['test'] } });
+  const d = await tierDecision('claude-sonnet-5-6', { hints: { paths: ['src/auth/login.ts'], checkIds: ['test'] } });
   const note = tierNoteOf(d);
-  assert.deepEqual([note.tier, note.targetModelId, note.baselineModelId, note.basis, note.label], ['step-up', 'claude-opus-5-5', 'claude-sonnet-5-5', 'tier-rule', TIER_RULES_LABEL]);
-  assert.deepEqual([...note.stepUpModelIds], ['claude-opus-5-5']);
+  assert.deepEqual([note.tier, note.targetModelId, note.baselineModelId, note.basis, note.label], ['step-up', 'claude-opus-5-6', 'claude-sonnet-5-6', 'tier-rule', TIER_RULES_LABEL]);
+  assert.deepEqual([...note.stepUpModelIds], ['claude-opus-5-6', 'claude-opus-5-5']);
   assert.equal(JSON.stringify(note).includes('auth/login'), false);
   assert.notEqual(TIER_JEV_LABEL, TIER_RULES_LABEL);
 });

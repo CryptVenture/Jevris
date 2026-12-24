@@ -18,12 +18,12 @@ within its budget, the kill switch and certification. On a harness not certified
 worker.route (jevris certify), routing only advises: the approved model runs at its default
 effort.
 
-On day 1 each slice follows the baseline model, Sonnet 5.5 (claude-sonnet-5-5) at its default
-effort, high. Version 1.2 ships no signed baseline release, and a baseline alone never
+On day 1 each slice follows the baseline model, Sonnet 5.6 (claude-sonnet-5-6) at its default
+effort, medium. Version 1.2 ships no signed baseline release, and a baseline alone never
 switches a slice: a slice switches only after this workspace has at least 12 randomized,
 verified outcomes on both the candidate arm and the default arm. Every verified outcome
 updates the evidence, so a slice is activated, kept or demoted as the evidence says. An arm
-is a model at an effort level: learning tries Sonnet 5.5 at low and high effort. Demotion back to the
+is a model at an effort level: learning tries Sonnet 5.6 at low, medium and high effort. Demotion back to the
 baseline model at its default effort is fast. Every change makes a new policy version, so a
 reset, a pin or a rollback undoes it.
 

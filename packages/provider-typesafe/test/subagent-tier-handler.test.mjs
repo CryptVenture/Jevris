@@ -28,7 +28,7 @@ function home(t) {
 }
 
 let n = 0;
-function agentEvent(payload, { harness = 'claude', model = 'claude-sonnet-5-5', toolName = harness === 'claude' ? 'Agent' : harness === 'codex' ? 'spawn_agent' : 'task', sessionId = 'sess-tier' } = {}) {
+function agentEvent(payload, { harness = 'claude', model = 'claude-sonnet-5-6', toolName = harness === 'claude' ? 'Agent' : harness === 'codex' ? 'spawn_agent' : 'task', sessionId = 'sess-tier' } = {}) {
   n += 1;
   return {
     schemaVersion: '1.0', harness, nativeEventName: 'PreToolUse', kind: 'tool.proposed', sessionId, turnId: null, toolUseId: `tu-${n}`, toolName,
@@ -37,7 +37,7 @@ function agentEvent(payload, { harness = 'claude', model = 'claude-sonnet-5-5', 
 }
 
 function ctx(dir, envelope, { mode = 'bounded-auto', traces = [], engine } = {}) {
-  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: 'rev-1', harnessVersion: '2.1.294' };
+  const body = { envelope, deliveryKey: `k-${envelope.dedupKey.slice(0, 8)}`, revision: 'rev-1', harnessVersion: '2.1.354' };
   return {
     op: 'event', client: 'hook', scopes: ['observe'], workspace: { id: WS, root: dir }, body, home: dir, signal: new AbortController().signal,
     deadline: { budgetMs: 900, remainingMs: () => 2000, expired: () => false }, store: null, killSwitchStopped: false, engine, trace: (e) => traces.push(e), mode,
@@ -57,7 +57,7 @@ const subscriber = (certifications) => provider.createDecisionSubscriber({ handl
 
 const EXPLORE = { subagentType: 'Explore', toolInputBytes: 600 };
 const GENERAL = { subagentType: 'general-purpose', toolInputBytes: 500 };
-const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-5', baselineModelId: 'claude-sonnet-5-5', basis: 'tier-rule', reasonCodes: ['TIER_PROTECTED_PATH', 'TIER_MIGRATION'], atMs: NOW, ...over });
+const memo = (over = {}) => ({ tier: 'step-up', targetModelId: 'claude-opus-5-6', baselineModelId: 'claude-sonnet-5-6', basis: 'tier-rule', reasonCodes: ['TIER_PROTECTED_PATH', 'TIER_MIGRATION'], atMs: NOW, ...over });
 
 /** An engine stand-in with no provider: any request to Jev (decide, an ask) is counted; the local advisory record is not a request. The subagent hook must make none for the tier. */
 function countingEngine() {
@@ -81,14 +81,14 @@ test('Claude Code, a Sonnet session: Explore goes to haiku; with a step-up memo 
   const up = await subscriber(certifiedFor('claude')).handle(ctx(dir, agentEvent({ ...GENERAL, prompt: PROMPT, description: DESCRIPTION }), { engine, traces }));
   assert.deepEqual(up.hookOutcome, {
     kind: 'route',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     context: "Jevris set model opus on this one Agent call (the session's work was judged very hard by the tier rules (TIER_PROTECTED_PATH, TIER_MIGRATION); a rules-based default, not a learned route and not a signed prior). The session model is unchanged.",
   });
   assert.equal(HookOutcomeContract.validate(up.hookOutcome).ok, true);
   assert.equal(up.reasonCode, 'SUBAGENT_ROUTE_TIER_UP');
   assert.equal(up.certified, true);
   const custom = await subscriber(certifiedFor('claude')).handle(ctx(dir, agentEvent({ subagentType: 'code-reviewer', toolInputBytes: 300 }), { engine }));
-  assert.deepEqual([custom.hookOutcome.kind, custom.hookOutcome.model], ['route', 'claude-opus-5-5']);
+  assert.deepEqual([custom.hookOutcome.kind, custom.hookOutcome.model], ['route', 'claude-opus-5-6']);
   // A read-only launch still goes down under a step-up session, never up.
   const explore = await subscriber(certifiedFor('claude')).handle(ctx(dir, agentEvent(EXPLORE), { engine }));
   assert.deepEqual([explore.hookOutcome.kind, explore.hookOutcome.model], ['route', 'claude-haiku-5-5']);
@@ -110,7 +110,7 @@ test('Claude Code gates for a route up: advise gives context, observe nothing, u
   assert.equal((await run(none, 'bounded-auto')).hookOutcome.kind, 'observe');
   assert.equal((await run(certifiedFor('claude'), 'bounded-auto', { ...GENERAL, requestedModel: 'sonnet' })).hookOutcome.kind, 'observe', 'an explicit model stands');
   // A session already on Opus has no step up from its tier.
-  assert.equal((await run(certifiedFor('claude'), 'bounded-auto', GENERAL, { event: { model: 'claude-opus-5-5' } })).hookOutcome.kind, 'observe');
+  assert.equal((await run(certifiedFor('claude'), 'bounded-auto', GENERAL, { event: { model: 'claude-opus-5-6' } })).hookOutcome.kind, 'observe');
   // A memo judged against another baseline is not used: the session now runs a model the memo never saw.
   core.noteSessionTier(WS, 'sess-tier', memo({ baselineModelId: 'claude-haiku-5-5' }));
   assert.equal((await run(certifiedFor('claude'), 'bounded-auto')).hookOutcome.kind, 'observe');
@@ -213,7 +213,7 @@ test('the Jev-lowering rule for write-capable types works on the Sonnet baseline
   const before = requests.length;
   core.noteSessionTier(WS, 'sess-tier', memo({ atMs: Date.now() })); // the real engine's own clock
   const up = await run({ subagentType: 'general-purpose', toolInputBytes: 650 });
-  assert.deepEqual([up.hookOutcome.kind, up.hookOutcome.model], ['route', 'claude-opus-5-5']);
+  assert.deepEqual([up.hookOutcome.kind, up.hookOutcome.model], ['route', 'claude-opus-5-6']);
   assert.equal(requests.length, before, 'no question for a launch the tier sends up');
   assert.equal(JSON.stringify(requests).includes('PROMPT-TEXT'), false, 'the brief never reached Jev');
 });

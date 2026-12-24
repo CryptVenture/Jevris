@@ -34,7 +34,7 @@ test('status names each harness session host and whether its tariff is known (R5
 
     assert.equal((await send('s-1', 'claude-s1', 'claude', 'claude-opus-5-5')).result.recorded, true);
     assert.equal((await send('s-2', 'kilo-s1', 'kilocode', 'openrouter/moonshotai/kimi-k3')).result.recorded, true);
-    assert.equal((await send('s-3', 'oc-s1', 'opencode', 'nvidia/moonshotai/kimi-k3')).result.recorded, true);
+    assert.equal((await send('s-3', 'oc-s1', 'opencode', 'nvidia/moonshotai/kimi-k3.1-pro')).result.recorded, true);
     assert.equal((await send('s-4', 'codex-s1', 'codex', 'not-a-registered-model')).result.recorded, true);
 
     const after = await status();

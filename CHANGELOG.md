@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org). Releases are published to npm as [`@webventures/jevris`](https://www.npmjs.com/package/@webventures/jevris) under the `next` tag and promoted to `latest` only when every release gate passes on evidence (see [RELEASING.md](RELEASING.md)). The `v1.0` and `v1.1` entries are milestones of the private workspace; `1.2.0` is the first published version.
 
+## Unreleased
+
+### Models (24 December 2026)
+
+- Registry snapshot `multi-2026-12-24`. Added Claude Opus 5.6, Sonnet 5.6 and Fable 5.2; GPT-6.3 Astra, GPT-6.2 Astra and Sol, and GPT-6.1 Terra; Gemini 4 Neon, Carbon and Hydrogen, and Gemini Helium; GLM-5.4 and GLM-5.3 Flash; Kimi K3.1 Pro.
+- Sonnet 5.5 and Fable 5.1 are legacy. Gemini 3.7 Flash is deprecated. GPT-5.6 Sol's promotion ended ($5 / $30).
+- Baselines follow each vendor's default: Sonnet 5.6 on Claude Code, GPT-6.3 Astra on Codex, Gemini Neon on Antigravity. Each harness starts route learning afresh; earlier learning is kept under its own key.
+- Opus 5.6 needs 30-day retention. It is the step up all the same; a zero-data-retention workspace steps up to Opus 5.5.
+- Claude Code means Fable 5.2 by `fable` from 2.1.321, and Sonnet 5.6 and Opus 5.6 by `sonnet` and `opus` from 2.1.354.
+- Host tariffs refreshed (72 servings).
+
 ## 1.2.0
 
 The first public release: one package that installs into five coding harnesses on macOS, Linux and Windows.

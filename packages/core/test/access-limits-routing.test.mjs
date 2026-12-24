@@ -156,9 +156,9 @@ test('R72: routeAccessPauses reads the record once and scopes each candidate by 
   assert.equal((await recordAccessLimit({ home, scope: accessQueryFor(R, 'opencode', 'kimi-k3', 'api-key'), classification: credit, source: 'session', nowMs: T - 30 * H })).ok, true);
   const scopes = { [BASE]: { harness: 'claude', authMode: 'subscription' }, 'claude-opus-5': { harness: 'claude', authMode: 'api-key' }, [CAND]: { harness: 'claude', authMode: 'subscription' }, 'kimi-k3': { harness: 'opencode', authMode: 'api-key' }, 'gpt-6-sol': null };
   const out = await routeAccessPauses({ home, registry: R, nowMs: T + H, scopeOf: (m) => (Object.hasOwn(scopes, m) ? scopes[m] : { harness: 'claude', authMode: 'subscription' }) });
-  assert.deepEqual(Object.keys(out.paused).sort(), [BASE, 'kimi-k3'], 'the Opus weekly limit pauses Opus on the subscription, not the API key or Sonnet');
+  assert.deepEqual(Object.keys(out.paused).sort(), [BASE, 'claude-opus-5-6', 'kimi-k3'], 'the Opus weekly limit pauses Opus on the subscription, not the API key or Sonnet');
   assert.equal(out.paused['kimi-k3'].class, 'credit-exhausted');
-  assert.deepEqual(out.nearLimitModelIds, [BASE], 'near only within 24 h, on the same scope');
+  assert.deepEqual([...out.nearLimitModelIds].sort(), [BASE, 'claude-opus-5-6'], 'near only within 24 h, on the same scope');
   // Advice that names no harness: any harness's pause on the maker counts.
   const advice = await routeAccessPauses({ home, registry: R, nowMs: T + H, scopeOf: () => ({ harness: null, authMode: null }) });
   assert.ok(Object.hasOwn(advice.paused, BASE) && Object.hasOwn(advice.paused, 'claude-opus-5') && Object.hasOwn(advice.paused, 'kimi-k3'));
