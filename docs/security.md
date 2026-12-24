@@ -215,9 +215,9 @@ The published package bundles its own code. It installs three runtime dependenci
 
 | Package | Pin | Why |
 | --- | --- | --- |
-| `better-sqlite3` | 13.0.3 | the store |
-| `@napi-rs/keyring` | 2.1.0 | the OS credential store, opened only by the sidecar |
-| `@typesafe-ai/sdk` | 0.6.0 | the Jev client, used only by the sidecar |
+| `better-sqlite3` | 13.2.0 | the store |
+| `@napi-rs/keyring` | 2.1.3 | the OS credential store, opened only by the sidecar |
+| `@typesafe-ai/sdk` | 0.7.0 | the Jev client, used only by the sidecar |
 
 `@anthropic-ai/claude-agent-sdk` is an optional peer dependency: npm does not install it for you, and Jevris uses it only for owned Claude workers that run on an API key.
 

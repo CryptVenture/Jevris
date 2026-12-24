@@ -280,7 +280,7 @@ test('a non-wal journal read-back refuses the open and writes nothing', () => {
 
 test('the addon is not a dependency of core, the CLI, or the provider', async () => {
   const storePkg = JSON.parse(readFileSync(join(root, 'packages/store/package.json'), 'utf8'));
-  assert.equal(storePkg.dependencies['better-sqlite3'], '13.0.3');
+  assert.equal(storePkg.dependencies['better-sqlite3'], '13.2.0');
   for (const rel of [
     'packages/core/package.json',
     'apps/cli/package.json',

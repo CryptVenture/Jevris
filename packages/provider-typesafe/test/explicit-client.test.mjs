@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { explicitClientConfig } = await import('../dist/index.js');
+const { explicitClientConfig, createMockFetch, createSdkTransport } = await import('../dist/index.js');
 
 const FIELDS = {
   apiKey: 'fixture-key',
@@ -76,4 +76,20 @@ test('the production SDK transport never reads the ambient key and makes exactly
     if (previous === undefined) delete process.env[ambient];
     else process.env[ambient] = previous;
   }
+});
+
+test('a request of 1 KiB or more goes as plain JSON, so the egress screen can read it', async () => {
+  const sent = [];
+  const mock = createMockFetch({ scenario: 'valid' });
+  const transport = createSdkTransport({
+    apiKey: 'mock-key',
+    fetch: async (input, init) => (sent.push(init), mock(input, init)),
+  });
+  await transport.call(
+    { model: 'jev-1.16.0', state: 'x'.repeat(4096), questions: { q: { type: 'noul', instructions: 'Is the state long?' } } },
+    { timeoutMs: 5000 },
+  );
+  assert.equal(typeof sent[0].body, 'string');
+  assert.equal(JSON.parse(sent[0].body).model, 'jev-1.16.0');
+  assert.equal(new Headers(sent[0].headers).has('content-encoding'), false);
 });

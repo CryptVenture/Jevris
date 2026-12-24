@@ -224,6 +224,8 @@ export class SdkTransport implements JevTransport {
       logger: discardingLogger,
       retry: NO_RETRY,
       timeout: 10_000,
+      // SDK 0.7.0 compresses bodies of 1 KiB or more by default. The egress screen reads the body, so it goes as plain JSON.
+      compression: false,
       fetch: cappedFetch(counting, this.#cap, state),
     });
   }

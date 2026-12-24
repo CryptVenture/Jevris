@@ -61,7 +61,7 @@ export interface LiveSuiteRecord {
   readonly schemaVersion: typeof LIVE_SUITE_SCHEMA;
   readonly mode: 'live' | 'mock';
   readonly sdk: '@typesafe-ai/sdk';
-  readonly sdkVersion: '0.6.0';
+  readonly sdkVersion: '0.7.0';
   readonly route: string;
   readonly pinnedModel: string;
   readonly resolvedModels: readonly string[];
@@ -220,7 +220,7 @@ export async function runLiveSuite(options: LiveSuiteOptions): Promise<LiveSuite
   await probe('invalid-schema', 'INVALID_REQUEST', {
     model: PINNED_MODEL,
     state: 'Non-sensitive schema probe.',
-    questions: { empty: { type: 'choice', instructions: 'Pick one listed option.', criteria: {} } },
+    questions: { bad: { type: 'no-such-type', instructions: 'This question type does not exist.' } },
   } as unknown as JevWireRequest);
   if (options.badKeyTransport !== undefined) {
     const badKey = await clientFor(options.badKeyTransport).ask({ request: PRIMITIVE_REQUEST, lane: 'interactive', deadline: measuring() });
@@ -313,7 +313,7 @@ export async function runLiveSuite(options: LiveSuiteOptions): Promise<LiveSuite
     schemaVersion: LIVE_SUITE_SCHEMA,
     mode: options.mode,
     sdk: '@typesafe-ai/sdk',
-    sdkVersion: '0.6.0',
+    sdkVersion: '0.7.0',
     route: options.transport.route,
     pinnedModel: PINNED_MODEL,
     resolvedModels: [...models].sort(),

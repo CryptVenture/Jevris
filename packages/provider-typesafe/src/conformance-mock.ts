@@ -198,6 +198,8 @@ export function createMockFetch(options: MockFetchOptions = {}): MockFetch {
     options.onRequest?.(body, headers);
     if (body.model !== undefined && !KNOWN_MODELS.has(body.model)) return json(400, { error: 'invalid model' });
     for (const question of Object.values(body.questions ?? {})) {
+      // Live jev-1.16.0 answers an unknown question type with 400 (measured 2026-12-24).
+      if (!['choice', 'score', 'noul'].includes(question.type)) return json(400, { error: 'invalid question' });
       const size = question.type === 'choice' ? Object.keys(question.criteria ?? {}).length : question.type === 'score' ? (question.criteria ?? []).length : 2;
       // Live jev-1.13.0 answers an empty criteria set with 400 (measured 2026-09-25); a single criterion is 422.
       if (size === 0) return json(400, { error: 'invalid question' });

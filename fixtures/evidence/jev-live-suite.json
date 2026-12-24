@@ -1,12 +1,12 @@
 {
   "schemaVersion": "jevris.evidence/1",
   "kind": "api-live-suite",
-  "id": "api-live-suite-20261224165247",
-  "producedAt": "2026-12-24T16:52:47.389Z",
+  "id": "api-live-suite-20261224171536",
+  "producedAt": "2026-12-24T17:15:36.147Z",
   "subject": {
     "package": "@webventures/jevris",
     "version": "1.2.0",
-    "commit": "cf9bd38ac429dd504ac64ed6bcb22798237e2f1f"
+    "commit": "f4802e8332e9838f08bc36b0b230132977d3a410"
   },
   "producer": {
     "tool": "jevris-smoke-jev",
@@ -21,7 +21,7 @@
     "schemaVersion": "jev-live-suite-1",
     "mode": "live",
     "sdk": "@typesafe-ai/sdk",
-    "sdkVersion": "0.6.0",
+    "sdkVersion": "0.7.0",
     "route": "typesafe-sdk",
     "pinnedModel": "jev-1.16.0",
     "resolvedModels": [
@@ -49,16 +49,16 @@
         "failure": "invalid-request",
         "status": 400,
         "reasonCode": "INVALID_REQUEST",
-        "elapsedMs": 627,
+        "elapsedMs": 706,
         "expected": "INVALID_REQUEST",
         "matched": true
       },
       {
         "probe": "invalid-schema",
         "failure": "invalid-request",
-        "status": 422,
+        "status": 400,
         "reasonCode": "INVALID_REQUEST",
-        "elapsedMs": 205,
+        "elapsedMs": 196,
         "expected": "INVALID_REQUEST",
         "matched": true
       },
@@ -67,7 +67,7 @@
         "failure": "auth",
         "status": 401,
         "reasonCode": "PROVIDER_DISABLED",
-        "elapsedMs": 110,
+        "elapsedMs": 114,
         "expected": "PROVIDER_DISABLED",
         "matched": true
       }
@@ -88,10 +88,10 @@
     "latency": {
       "calls": 30,
       "okCalls": 30,
-      "p50Ms": 135,
-      "p95Ms": 259,
-      "p99Ms": 386,
-      "maxMs": 386,
+      "p50Ms": 147,
+      "p95Ms": 234,
+      "p99Ms": 245,
+      "maxMs": 245,
       "budgetMs": 900,
       "withinBudget": 30,
       "withinBudgetFraction": 1,
@@ -102,98 +102,14 @@
       "reasonCounts": {},
       "samples": [
         {
-          "elapsedMs": 135,
+          "elapsedMs": 145,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 133,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 174,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 133,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 133,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 208,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 186,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 139,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 203,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 118,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 163,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 244,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 134,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 116,
+          "elapsedMs": 141,
           "ok": true,
           "failure": null,
           "status": null,
@@ -207,13 +123,6 @@
           "reasonCode": null
         },
         {
-          "elapsedMs": 153,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
           "elapsedMs": 136,
           "ok": true,
           "failure": null,
@@ -221,21 +130,112 @@
           "reasonCode": null
         },
         {
-          "elapsedMs": 124,
+          "elapsedMs": 121,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 259,
+          "elapsedMs": 131,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 386,
+          "elapsedMs": 166,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 129,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 123,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 135,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 225,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 178,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 216,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 145,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 147,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 234,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 245,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 117,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 160,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 207,
           "ok": true,
           "failure": null,
           "status": null,
@@ -249,14 +249,35 @@
           "reasonCode": null
         },
         {
-          "elapsedMs": 114,
+          "elapsedMs": 178,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 128,
+          "elapsedMs": 197,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 180,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 144,
+          "ok": true,
+          "failure": null,
+          "status": null,
+          "reasonCode": null
+        },
+        {
+          "elapsedMs": 154,
           "ok": true,
           "failure": null,
           "status": null,
@@ -270,42 +291,21 @@
           "reasonCode": null
         },
         {
-          "elapsedMs": 125,
+          "elapsedMs": 215,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 120,
+          "elapsedMs": 199,
           "ok": true,
           "failure": null,
           "status": null,
           "reasonCode": null
         },
         {
-          "elapsedMs": 125,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 112,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 165,
-          "ok": true,
-          "failure": null,
-          "status": null,
-          "reasonCode": null
-        },
-        {
-          "elapsedMs": 201,
+          "elapsedMs": 136,
           "ok": true,
           "failure": null,
           "status": null,
@@ -316,5 +316,5 @@
     "passed": true,
     "applied": false
   },
-  "payloadHash": "sha256:ec5664733438832fa5bc99e3131af980f2124ba516e4b061d38d3ac0d526dcd8"
+  "payloadHash": "sha256:c0132cbb3c801ce677708044d514f85b6d078ba4ad6b40c1edc00ad0be4584af"
 }

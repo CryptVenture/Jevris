@@ -175,7 +175,7 @@ test('a failed migration leaves the current schema readable and refuses the next
 test('export is not a backup command and adds no package dependency', () => {
   const pkgPath = fileURLToPath(new URL('../package.json', import.meta.url));
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  assert.equal(pkg.dependencies['better-sqlite3'], '13.0.3');
+  assert.equal(pkg.dependencies['better-sqlite3'], '13.2.0');
   assert.equal(pkg.bin, undefined);
   const names = Object.keys(Object.assign({}, pkg.dependencies, pkg.devDependencies));
   // The only third-party dependency is better-sqlite3; @jevris/platform is the workspace leaf (BLD-06).

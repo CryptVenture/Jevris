@@ -54,7 +54,7 @@ export interface QueryArgs {
   };
 }
 
-/** The Agent SDK's effort levels (Options.effort, @anthropic-ai/claude-agent-sdk 0.3.282). */
+/** The Agent SDK's effort levels (Options.effort, @anthropic-ai/claude-agent-sdk 0.3.358). */
 export type SdkEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export const SDK_EFFORTS: readonly SdkEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
