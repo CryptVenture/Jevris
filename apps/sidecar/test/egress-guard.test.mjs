@@ -18,7 +18,7 @@ const HOST = {
   egress: 'deny-until-approved',
   retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },
   budget: { maxRequestBytes: 65536 },
-  pin: { model: 'jev-1.13.0', respectHumanPins: true },
+  pin: { model: 'jev-1.16.0', respectHumanPins: true },
   packPrivileges: [],
   credentialRef: 'host-secret:typesafe-primary',
   installerEnvName: 'JEVRIS_INSTALLER_KEY',
@@ -96,7 +96,7 @@ function recorder() {
   return { sent, fetch };
 }
 
-const request = (state) => ({ method: 'POST', body: JSON.stringify({ model: 'jev-1.13.0', state, questions: {} }) });
+const request = (state) => ({ method: 'POST', body: JSON.stringify({ model: 'jev-1.16.0', state, questions: {} }) });
 const key = ['gh', 'p_', 'aB3'.repeat(12)].join('');
 
 test('without approval a request carrying evidence text is answered locally with 451 EGRESS_NOT_APPROVED and nothing is sent (GOV-01, US02)', async () => {

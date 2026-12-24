@@ -4,7 +4,7 @@
   "errorClass": null,
   "applied": false,
   "toolPermission": false,
-  "approvedModel": "jev-1.13.0",
+  "approvedModel": "jev-1.16.0",
   "explanation": "Rules-only fallback: mode is off. No provider call was made.",
   "interrupt": false,
   "providerRoute": "providerDirect",

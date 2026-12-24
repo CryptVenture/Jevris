@@ -20,19 +20,19 @@ test('PRV-03: the estimator is a piecewise upper bound (words, digits, punctuati
 
 test('PRV-03: the gate compares estimated tokens with the 64k and 32k limits, not bytes', () => {
   // Under the byte cap but over the token limit: digits and spaces cost one token each.
-  const dense = { model: 'jev-1.13.0', state: Array.from({ length: 60_000 }, () => '7').join(' '), questions: Q };
+  const dense = { model: 'jev-1.16.0', state: Array.from({ length: 60_000 }, () => '7').join(' '), questions: Q };
   const denseGate = gateRequest(dense);
   assert.ok(denseGate.estimate.requestBytes < 131_072);
   assert.equal(denseGate.ok, false);
   assert.equal(denseGate.limit, 'tokens');
   // Over 64,000 bytes (the old byte-as-token bound) yet well inside the token limits.
-  const prose = { model: 'jev-1.13.0', state: 'abcdefghi '.repeat(7_000), questions: Q };
+  const prose = { model: 'jev-1.16.0', state: 'abcdefghi '.repeat(7_000), questions: Q };
   const proseGate = gateRequest(prose);
   assert.ok(proseGate.estimate.requestBytes > 64_000);
   assert.ok(proseGate.estimate.totalTokens < REQUEST_TOKEN_LIMIT);
   assert.equal(proseGate.ok, true);
   // State plus the largest question over 32k while the whole request is under 64k.
-  const pair = { model: 'jev-1.13.0', state: 'abcdefghi '.repeat(8_200), questions: Q };
+  const pair = { model: 'jev-1.16.0', state: 'abcdefghi '.repeat(8_200), questions: Q };
   const pairGate = gateRequest(pair, { maxRequestBytes: 1_000_000, maxQuestions: 12, requestTokenLimit: 64_000, statePlusQuestionTokenLimit: 32_000 });
   assert.equal(pairGate.ok, false);
   assert.equal(pairGate.limit, 'state-plus-question');
@@ -40,15 +40,15 @@ test('PRV-03: the gate compares estimated tokens with the 64k and 32k limits, no
 });
 
 test('PRV-03: bytes and question count are separate caps', () => {
-  const bytes = gateRequest({ model: 'jev-1.13.0', state: 'é'.repeat(70_000), questions: Q }, { maxRequestBytes: 131_072, maxQuestions: 12, requestTokenLimit: 10_000_000, statePlusQuestionTokenLimit: 10_000_000 });
+  const bytes = gateRequest({ model: 'jev-1.16.0', state: 'é'.repeat(70_000), questions: Q }, { maxRequestBytes: 131_072, maxQuestions: 12, requestTokenLimit: 10_000_000, statePlusQuestionTokenLimit: 10_000_000 });
   assert.equal(bytes.ok, false);
   assert.equal(bytes.limit, 'bytes');
   const many = {};
   for (let i = 0; i < 13; i += 1) many[`q${i}`] = { type: 'noul', instructions: 'Is it?' };
-  const count = gateRequest({ model: 'jev-1.13.0', state: 'x', questions: many });
+  const count = gateRequest({ model: 'jev-1.16.0', state: 'x', questions: many });
   assert.equal(count.ok, false);
   assert.equal(count.reasonCode, 'TOO_MANY_QUESTIONS');
-  const estimate = estimateRequest({ model: 'jev-1.13.0', state: 'x', questions: Q });
+  const estimate = estimateRequest({ model: 'jev-1.16.0', state: 'x', questions: Q });
   assert.equal(estimate.encoderId, 'jevris-conservative-v1');
   assert.equal(estimate.questionCount, 1);
 });

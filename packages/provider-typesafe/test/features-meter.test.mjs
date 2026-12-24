@@ -15,7 +15,7 @@ function jevBody(questionIds, usage = { input_tokens: 1000, output_tokens: 120 }
         ? { type: 'score', score: 0.12, probabilities: { 0: 0.89, 1: 0.11, 2: 0, 3: 0, 4: 0 }, legend: {}, confidence: 0.9 }
         : { type: 'choice', choice: 'feature', probabilities: { feature: 0.42, 'test-fix': 0.3, 'bounded-edit': 0.26 }, confidence: 0.36 };
   }
-  return JSON.stringify({ model: 'jev-1.13.0', answers, usage });
+  return JSON.stringify({ model: 'jev-1.16.0', answers, usage });
 }
 
 function stub(statuses, body = () => jevBody(['c1', 's1', 'n1'])) {
@@ -30,14 +30,14 @@ function stub(statuses, body = () => jevBody(['c1', 's1', 'n1'])) {
   return { fetch, calls };
 }
 
-const post = (meter, questions = { c1: {}, s1: {}, n1: {} }, extra = '') => meter.fetch('https://api.typesafe.ai/v1/systemone', { method: 'POST', body: JSON.stringify({ model: 'jev-1.13.0', state: { note: `probe${extra}` }, questions }) });
+const post = (meter, questions = { c1: {}, s1: {}, n1: {} }, extra = '') => meter.fetch('https://api.typesafe.ai/v1/systemone', { method: 'POST', body: JSON.stringify({ model: 'jev-1.16.0', state: { note: `probe${extra}` }, questions }) });
 
 test('each request is counted with its timing, status, bytes, tokens, cost in micro-USD and the numeric shape of its answers', async () => {
   const inner = stub([200]);
   const meter = createCallMeter(inner.fetch, { maxCalls: 10, maxMicroUsd: 1000 });
   const response = await post(meter);
   assert.equal(response.status, 200);
-  assert.equal(JSON.parse(await response.text()).model, 'jev-1.13.0', 'the caller still gets the whole response');
+  assert.equal(JSON.parse(await response.text()).model, 'jev-1.16.0', 'the caller still gets the whole response');
   const [row] = meter.rows;
   assert.equal(row.status, 200);
   assert.equal(row.inputTokens, 1000);

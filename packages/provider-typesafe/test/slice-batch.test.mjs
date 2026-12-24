@@ -1,5 +1,5 @@
 // A plan's tasks that need Jev are asked together, six to a request (two questions a task, at most 12 to a request),
-// not one request per task. Measured live (jev-1.13.0, 2026-10-04, six tasks that all need Jev, four plans): six
+// not one request per task. Measured live (jev-1.16.0, 2026-10-04, six tasks that all need Jev, four plans): six
 // requests at once took 429 ms (median; the slowest of six, each about 330 ms) and 282 micro-USD; one request of the 12
 // questions took 227 ms and 198 micro-USD, and both labelled all 24 tasks as expected, every one above the confidence
 // floor. Each task keeps its own answer, floors and decision. Scripted fetch and a real engine, temporary homes, no live call.
@@ -285,7 +285,7 @@ test('through the plan: eight tasks make two requests, every task keeps its own 
   }
 });
 
-test('a REAL batched answer (fixtures/jev-real-batch.json: six tasks, twelve answers of jev-1.13.0) is accepted by the real validators and each task gets its own label', async (t) => {
+test('a REAL batched answer (fixtures/jev-real-batch.json: six tasks, twelve answers of jev-1.16.0) is accepted by the real validators and each task gets its own label', async (t) => {
   const REAL = JSON.parse(readFileSync(new URL('./fixtures/jev-real-batch.json', import.meta.url), 'utf8'));
   const requests = [];
   const fetch = async (_url, init) => {

@@ -49,6 +49,7 @@ function row(
 }
 
 export const tariffRows: readonly TariffRow[] = [
+  row('jev-1.16.0', 'jev-1.16.0', 'jev-1.16.0', 42000, 0, null, true, true),
   row('jev-1.13.0', 'jev-1.13.0', 'jev-1.13.0', 42000, 0, null, true, true),
   row('jev-latest', 'jev-latest', null, 0, 0, null, false, false),
   row('jev-preview', 'jev-preview', null, 0, 0, null, false, false),

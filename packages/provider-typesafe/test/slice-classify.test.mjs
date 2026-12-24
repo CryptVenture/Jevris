@@ -133,7 +133,7 @@ test('protected paths are high risk by the locked rules and never get a slice, a
   assert.deepEqual([out.sliceId, out.risk, out.reasonCode, out.asked, out.source], [null, 'high', 'SLICE_HIGH_RISK', false, 'none']);
   const lock = await core.classifyTaskSlice(engine, { paths: ['package-lock.json'] }, CTX, { assist: 'classify' });
   assert.equal(lock.sliceId, null);
-  // A migration, a secrets path and a title with no verb: every protected shape. Measured live (jev-1.13.0, 2026-10-03):
+  // A migration, a secrets path and a title with no verb: every protected shape. Measured live (jev-1.16.0, 2026-10-03):
   // each of them spent a call, about 42 micro-USD and about 280 ms, to end in SLICE_HIGH_RISK whatever Jev answered.
   for (const paths of [['db/migrations/0042_users.sql', 'src/db/users.ts'], ['config/secrets.env', 'src/auth/token.ts']]) {
     const r = await core.classifyTaskSlice(engine, { title: 'Update it', paths, checkIds: ['unit-tests'] }, CTX, { assist: 'classify' });
@@ -150,7 +150,7 @@ test('protected paths are high risk by the locked rules and never get a slice, a
 test('the slice question tells its options apart by the features they are judged on, with fixed text only', () => {
   const q = core.sliceQuestions();
   const c = q.slice.criteria;
-  // Measured live (jev-1.13.0, 2026-10-03): short definitions read a defect fix that also edits a test as test-fix (0.83)
+  // Measured live (jev-1.16.0, 2026-10-03): short definitions read a defect fix that also edits a test as test-fix (0.83)
   // and a clear feature at 0.30 to 0.39. These say what separates the neighbours.
   assert.match(c['issue-fix'], /regression test/);
   assert.match(c['issue-fix'], /does not make it test-fix/);

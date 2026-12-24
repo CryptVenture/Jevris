@@ -9,7 +9,7 @@ const spec = JSON.parse(
 
 function validAnswerBytes() {
   const body = {
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     answers: {
       failureFamily: {
         type: 'choice',
@@ -92,7 +92,7 @@ test('valid failureFamily type_error abstains without granting authority', async
   assert.equal(record.providerCalls, 1);
   assert.equal(port.calls, 1);
   assert.deepEqual(record.retainedBody, bytes);
-  assert.equal(record.resolvedModel, 'jev-1.13.0');
+  assert.equal(record.resolvedModel, 'jev-1.16.0');
   assert.equal(record.providerConfidence, 0.4);
   assertNoGrant(record);
 });
@@ -171,7 +171,7 @@ function assertZeroCallLiterals(record, port) {
   assert.equal(Object.hasOwn(record, 'resolvedModel'), false);
   assert.equal(Object.hasOwn(record, 'providerConfidence'), false);
   assert.equal(JSON.stringify(record).includes('probabilities'), false);
-  assert.equal(JSON.stringify(record).includes('jev-1.13.0'), false);
+  assert.equal(JSON.stringify(record).includes('jev-1.16.0'), false);
   assertNoGrant(record);
 }
 
@@ -273,7 +273,7 @@ function encodeJson(value) {
 
 function choiceEnvelope(answer, extra = {}) {
   return {
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     answers: { failureFamily: answer },
     usage: { input_tokens: 10, output_tokens: 2 },
     ...extra,
@@ -340,7 +340,7 @@ test('jev-latest is a model mismatch and grants nothing', async () => {
   assert.equal(decodedBody(record).model, 'jev-latest');
 });
 
-test('a model other than jev-1.13.0 is a model mismatch', async () => {
+test('a model other than jev-1.16.0 is a model mismatch', async () => {
   const bytes = encodeJson(choiceEnvelope(baseAnswer(), { model: 'jev-1.12.0' }));
   const { record, port } = await evaluateAmbiguous(bytes);
   assertRefusedBody(record, port, 'MODEL_MISMATCH', bytes);
@@ -579,7 +579,7 @@ test('a body longer than 1048576 bytes is retained and not parsed', async () => 
 test('a serialized request longer than 131072 bytes does not enter the port', async () => {
   const criteria = { unknown: 'u'.repeat(2048) };
   const encodedLength = () => new TextEncoder().encode(JSON.stringify({
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     questions: {
       failureFamily: {
         type: 'choice',
@@ -857,7 +857,7 @@ function assertSchemaValidAbstains(record, port, bytes, choice, confidence) {
   assert.equal(record.providerCalls, 1);
   assert.equal(port.calls, 1);
   assert.deepEqual(record.retainedBody, bytes);
-  assert.equal(record.resolvedModel, 'jev-1.13.0');
+  assert.equal(record.resolvedModel, 'jev-1.16.0');
   assert.equal(record.providerConfidence, confidence);
   assert.equal(Object.hasOwn(record, 'workflow'), false);
   assert.equal(Object.hasOwn(record, 'permission'), false);

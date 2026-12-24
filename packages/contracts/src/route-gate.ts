@@ -5,7 +5,7 @@
 
 export const UNKNOWN_SLICE_ID = 'unknown-slice';
 export const OBSERVED_MODEL_UNKNOWN = 'unknown';
-export const PINNED_REQUESTED_MODEL = 'jev-1.13.0';
+export const PINNED_REQUESTED_MODEL = 'jev-1.16.0';
 export const APPROVED_BASELINE = 'approved-baseline';
 
 export interface RouteDecision {

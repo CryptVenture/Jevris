@@ -17,7 +17,7 @@ function hostDocument(retention) {
     egress: 'deny-until-approved',
     retention,
     budget: { maxRequestBytes: 131072 },
-    pin: { model: 'jev-1.13.0', respectHumanPins: true },
+    pin: { model: 'jev-1.16.0', respectHumanPins: true },
     packPrivileges: [],
     credentialRef: 'host-secret:typesafe-primary',
     installerEnvName: 'TYPESAFE_API_KEY',
@@ -64,7 +64,7 @@ test("an organization limit caps the user's longer choice, and never lengthens a
       JSON.stringify({
         ...user,
         mode: 'observe',
-        provider: { kind: 'typesafe-direct', model: 'jev-1.13.0', credentialRef: 'host-secret:typesafe-primary' },
+        provider: { kind: 'typesafe-direct', model: 'jev-1.16.0', credentialRef: 'host-secret:typesafe-primary' },
         decisions: { hotPathDeadlineMs: 900, backgroundDeadlineMs: 5000, maxRequestBytes: 131072, maxQuestions: 12, allowUncalibratedActuation: false },
         privacy: { sourceEgress: 'deny-until-approved', remoteTelemetry: 'off', rawArtifactRetentionDays: 60, decisionRetentionDays: 365 },
         routing: { mainSession: 'advice-only', managedWorkers: 'observe', respectHumanPins: true, calibrationArtifact: null },

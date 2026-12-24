@@ -70,7 +70,7 @@ Every field is required except `budget.monthlyDecisionMicroUsd`; an unknown fiel
   "egress": "deny-until-approved",
   "retention": { "rawArtifactRetentionDays": 7, "decisionRetentionDays": 30 },
   "budget": { "maxRequestBytes": 65536 },
-  "pin": { "model": "jev-1.13.0", "respectHumanPins": true },
+  "pin": { "model": "jev-1.16.0", "respectHumanPins": true },
   "packPrivileges": [],
   "credentialRef": "host-secret:typesafe-primary",
   "installerEnvName": "JEVRIS_INSTALLER_KEY",
@@ -85,7 +85,7 @@ Every field is required except `budget.monthlyDecisionMicroUsd`; an unknown fiel
 | `retention` | Maximum days to keep raw artifacts (0 to 365) and decisions (0 to 3650). A user's `privacy` settings can shorten them, never lengthen them. |
 | `budget.maxRequestBytes` | Largest request Jevris may send to Jev (1 KiB to 16 MiB). `jevris egress status` shows the lowest cap of these files. In 1.2 the decision engine does not read this field yet: it enforces its built-in cap of 131072 bytes. |
 | `budget.monthlyDecisionMicroUsd` | Optional. A ceiling on the monthly Jev decision budget, in whole micro-USD (0 to 1000000000). It caps your `decisions.monthlyBudgetMicroUsd` and so every workspace's cap. The same field in `organization.json` and a managed `policy.json` is a ceiling too; the lowest wins. See [The Jev decision budget](#the-jev-decision-budget). |
-| `pin.model` | The Jev model version decisions are calibrated for. In 1.2 the decision engine always requests `jev-1.13.0`. `respectHumanPins` is always `true`: Jevris never overrides a model you pinned. |
+| `pin.model` | The Jev model version decisions are calibrated for. In 1.2 the decision engine always requests `jev-1.16.0`. `respectHumanPins` is always `true`: Jevris never overrides a model you pinned. |
 | `packPrivileges` | Privileges a pack may use on this host. |
 | `credentialRef` | Always `host-secret:typesafe-primary`: the key lives in the OS keychain (`jevris credential set`), never in this file. |
 | `installerEnvName` | An environment variable name an installer may use to hand over the key once. |
@@ -95,7 +95,7 @@ When `host.json` is missing, `jevris egress approve` (or `revoke`) creates it wi
 - `mode` `bounded-auto`: no ceiling beyond your own settings, as with no file;
 - retention 7 and 30 days;
 - `budget.maxRequestBytes` 131072;
-- `pin.model` `jev-1.13.0`;
+- `pin.model` `jev-1.16.0`;
 - no pack privileges;
 - `credentialRef` `host-secret:typesafe-primary`;
 - `installerEnvName` `JEVRIS_INSTALLER_KEY`.

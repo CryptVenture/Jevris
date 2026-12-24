@@ -485,13 +485,13 @@ const PUBLIC = KEYS.publicKey.export({ type: 'spki', format: 'pem' });
 const TRUSTED = new Map([['calibration-test-key', PUBLIC]]);
 const NOW = Date.parse('2026-09-25T12:00:00Z');
 const CONTEXT = {
-  nowMs: NOW, decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1', questionHash: H('a'), modelId: 'jev-1.13.0', modelRevisionHash: H('b'), encoderHash: H('c'), sliceId: 'bounded-edit',
+  nowMs: NOW, decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1', questionHash: H('a'), modelId: 'jev-1.16.0', modelRevisionHash: H('b'), encoderHash: H('c'), sliceId: 'bounded-edit',
 };
 
 function unsignedArtifact(overrides = {}) {
   return {
     id: 'cal-worker-readiness-synthetic-1', schemaVersion: '1.0', releaseState: 'released', decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1',
-    dataset: { id: 'synthetic-routing-corpus', version: 'v1', contentHash: H('d') }, questionHash: H('a'), model: { modelId: 'jev-1.13.0', revisionHash: H('b') }, encoderHash: H('c'),
+    dataset: { id: 'synthetic-routing-corpus', version: 'v1', contentHash: H('d') }, questionHash: H('a'), model: { modelId: 'jev-1.16.0', revisionHash: H('b') }, encoderHash: H('c'),
     threshold: { metric: 'noul-probability', value: 0.8, errorBudget: 0.05 },
     permittedSlices: [{ sliceId: 'bounded-edit', calibrationSampleSize: 120, holdoutSampleSize: 60 }, { sliceId: 'tiny-slice', calibrationSampleSize: 12, holdoutSampleSize: 6 }],
     uncertaintyInterval: { lower: 0.82, upper: 0.93, confidenceLevel: 0.95, method: 'wilson' },

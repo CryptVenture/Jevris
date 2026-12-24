@@ -36,7 +36,7 @@ function decision(store, id, extra = {}) {
     taskId: 't1',
     kind: 'route',
     specVersion: 'spec-2',
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     encoderVersion: 'packet-1',
     calibrationVersion: 'cal-3',
     policyVersion: 'policy-7',

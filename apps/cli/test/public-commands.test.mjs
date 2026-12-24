@@ -392,7 +392,7 @@ test('configure shows settings, changes product keys only, and refuses administr
   assert.equal(reread.value.result.effective.mode, 'advise');
 
   // The keys an administrator owns refuse with a reason; privacy.sourceEgress is the person's own half of egress consent (JEV-0050, configure-source-egress.test.mjs).
-  const admin = await run('configure', ['set', 'provider.model', 'jev-1.13.0'], box);
+  const admin = await run('configure', ['set', 'provider.model', 'jev-1.16.0'], box);
   assert.equal(admin.code, 2);
   assert.match(admin.text, /host policy/);
   const unknown = await run('configure', ['set', 'nope', 'x'], box);

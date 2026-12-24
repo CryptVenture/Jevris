@@ -90,7 +90,7 @@ export const decisionSpec = () => ({
 export const decisionResult = () => ({
   id: 'dec-1',
   specId: 'task-profile',
-  resolvedModelId: 'jev-1.13.0',
+  resolvedModelId: 'jev-1.16.0',
   answers: {
     family: { type: 'choice', choice: 'test', probabilities: { test: 0.8, unknown: 0.2 }, confidence: 0.6 },
     scope: {
@@ -283,7 +283,7 @@ export function calibrationArtifact() {
     decisionSpecVersion: 'v1',
     dataset: { id: 'task-profile-corpus', version: '2026-09', contentHash: H1 },
     questionHash: H2,
-    model: { modelId: 'jev-1.13.0', revisionHash: H1 },
+    model: { modelId: 'jev-1.16.0', revisionHash: H1 },
     encoderHash: H2,
     threshold: { metric: 'choice-probability', value: 0.85, errorBudget: 0.05 },
     permittedSlices: [

@@ -135,7 +135,7 @@ the whole file, so the easiest way to start one is to set any key with it.
 |---|---|---|---|---|---|
 | `mode` | `bounded-auto` | you (a raise needs you at a terminal; see [Raising what Jevris may do](#raising-what-jevris-may-do)) | `off`, `observe`, `advise`, `bounded-auto` | yes | yes (`mode`) |
 | `provider.kind` | `typesafe-direct` | administrator | fixed | no | no |
-| `provider.model` | `jev-1.13.0` | administrator | provider id | no | yes (`pin.model` replaces it) |
+| `provider.model` | `jev-1.16.0` | administrator | provider id | no | yes (`pin.model` replaces it) |
 | `provider.credentialRef` | `host-secret:typesafe-primary` | `jevris credential` only | reference, never a secret | no | no |
 | `decisions.hotPathDeadlineMs` | `900` | you | 100 to 30000 | yes | no |
 | `decisions.backgroundDeadlineMs` | `5000` | you | 500 to 120000 | yes | no |
@@ -174,7 +174,7 @@ Some keys are checked and shown, but not yet read by the product in 1.2:
 
 - The decision engine uses its built-in limits instead of the `decisions.*` keys: at most
   131072 request bytes and 12 questions, with each decision's own deadline. It always requests
-  `jev-1.13.0`, whatever `provider.model` says.
+  `jev-1.16.0`, whatever `provider.model` says.
 - `orchestration.maxWorkerDepth` limits nothing yet.
 - Jevris sends no remote telemetry, whatever `privacy.remoteTelemetry` says.
 

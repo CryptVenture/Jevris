@@ -138,14 +138,14 @@ test('EVL-10: the cost registry joins the model registry on provider and API id,
 });
 
 test('EVL-10: a refresh replaces rows by vendor and model, adds new ones, and refuses unsourced rows', () => {
-  const update = { vendor: 'TypeSafe', modelId: 'jev-1.13.0', sourceUrl: 'https://docs.typesafe.ai/models', fetchedOn: '2026-10-01', input: 0.05, output: null, unit: 'USD per million tokens' };
+  const update = { vendor: 'TypeSafe', modelId: 'jev-1.16.0', sourceUrl: 'https://docs.typesafe.ai/models', fetchedOn: '2026-10-01', input: 0.05, output: null, unit: 'USD per million tokens' };
   const added = { ...update, modelId: 'jev-2.0.0', input: 0.08 };
   const next = e.refreshPrices(REGISTRY, [update, added], '2026-10-01');
   assert.equal(next.fetchedOn, '2026-10-01');
-  assert.equal(e.priceOf(next, 'jev-1.13.0').input, 0.05);
+  assert.equal(e.priceOf(next, 'jev-1.16.0').input, 0.05);
   assert.equal(next.prices.length, REGISTRY.prices.length + 1);
   assert.equal(e.section191(next).hundredEvaluationsUsd, 0.025);
-  assert.equal(REGISTRY.prices.find((p) => p.modelId === 'jev-1.13.0').input, 0.042, 'the input registry is not mutated');
+  assert.equal(REGISTRY.prices.find((p) => p.modelId === 'jev-1.16.0').input, 0.042, 'the input registry is not mutated');
   assert.throws(() => e.refreshPrices(REGISTRY, [{ ...update, sourceUrl: 'http://docs.typesafe.ai/models' }], '2026-10-01'), /PRICE_ROW_INVALID/);
   assert.throws(() => e.refreshPrices(REGISTRY, [{ ...update, fetchedOn: 'today' }], '2026-10-01'), /PRICE_ROW_INVALID/);
   assert.throws(() => e.refreshPrices(REGISTRY, [update], 'soon'), /PRICE_DATE/);
@@ -156,7 +156,7 @@ test('EVL-10: the refresh script is a dry run by default and refuses an invalid 
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const script = join(here, '..', 'scripts', 'refresh-prices.mjs');
   const good = join(dir, 'good.json');
-  writeFileSync(good, JSON.stringify([{ vendor: 'TypeSafe', modelId: 'jev-1.13.0', sourceUrl: 'https://docs.typesafe.ai/models', fetchedOn: '2026-10-01', input: 0.042, output: null, unit: 'USD per million tokens' }]));
+  writeFileSync(good, JSON.stringify([{ vendor: 'TypeSafe', modelId: 'jev-1.16.0', sourceUrl: 'https://docs.typesafe.ai/models', fetchedOn: '2026-10-01', input: 0.042, output: null, unit: 'USD per million tokens' }]));
   const before = readFileSync(join(root, 'fixtures', 'evaluation', 'cost-registry.json'), 'utf8');
   const dry = spawnSync(process.execPath, [script, '--updates', good, '--date', '2026-10-01'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', HOME: dir } });
   assert.equal(dry.status, 0, dry.stderr);

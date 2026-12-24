@@ -160,7 +160,7 @@ test('ignoreAdvice keeps the record and does not apply it', async () => {
   assert.equal(ignored.text.includes('SOURCE_CANARY_do_not_store'), false);
 
   const contracts = await import('@jevris/contracts');
-  assert.equal(contracts.PINNED_MODEL, 'jev-1.13.0');
+  assert.equal(contracts.PINNED_MODEL, 'jev-1.16.0');
 });
 
 test('mode off and a late object do not actuate', async () => {

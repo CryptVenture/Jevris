@@ -73,7 +73,7 @@ test('US12: explain separates the requested and observed model of the decision s
   assert.deepEqual(explained.body.trace.models, { requested: 'claude-opus-5', observed: 'claude-sonnet-5', source: 'session', substituted: true, costPrecision: 'unknown' });
   assert.match(explained.body.trace.rendered, /requested claude-opus-5; observed claude-sonnet-5 \(substituted\), from the session\. Cost precision: unknown\./);
   // The Jev decision model is a different thing and stays where it was.
-  assert.equal(explained.body.trace.resolvedModel, 'jev-1.13.0');
+  assert.equal(explained.body.trace.resolvedModel, 'jev-1.16.0');
 
   const got = await ops['decision.get'].handle(ctx('decision.get', { decisionId: outcome.decisionId }, e, ws));
   assert.deepEqual(got.body.models, explained.body.trace.models);

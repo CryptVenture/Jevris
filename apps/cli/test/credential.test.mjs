@@ -125,7 +125,7 @@ test('resolveProviderCredential returns the four client fields and does not fetc
   assert.equal(fetches, 0);
   assert.equal(resolved.apiKey, CANARY);
   assert.equal(resolved.baseURL, 'https://api.typesafe.ai');
-  assert.equal(resolved.defaultModel, 'jev-1.13.0');
+  assert.equal(resolved.defaultModel, 'jev-1.16.0');
   assert.equal(resolved.logLevel, 'warn');
   assert.deepEqual(Object.keys(resolved).sort(), ['apiKey', 'baseURL', 'defaultModel', 'logLevel']);
 });
@@ -257,7 +257,7 @@ test('an absent entry can use the installer name and cannot use the ambient name
   assert.deepEqual(reads, ['JEVRIS_INSTALLER_KEY']);
   assert.equal(installed.apiKey, 'installer-secret-value');
   assert.equal(installed.baseURL, 'https://api.typesafe.ai');
-  assert.equal(installed.defaultModel, 'jev-1.13.0');
+  assert.equal(installed.defaultModel, 'jev-1.16.0');
   assert.equal(installed.logLevel, 'warn');
 
   await setHostSecret(encode(CANARY), openKeyring);

@@ -40,7 +40,7 @@ export const DEFAULT_CONFIG: JevrisConfig = Object.freeze({
   // @jevris/contracts says what each mode permits; mainSession, managedWorkers and orchestration
   // may only narrow it (readEffectiveConfig applies that).
   mode: 'bounded-auto',
-  provider: { kind: 'typesafe-direct', model: 'jev-1.13.0', credentialRef: 'host-secret:typesafe-primary' },
+  provider: { kind: 'typesafe-direct', model: 'jev-1.16.0', credentialRef: 'host-secret:typesafe-primary' },
   // The machine-wide monthly Jev decision budget (owner decision 2026-09-29): 5 USD, optional in the file.
   decisions: { hotPathDeadlineMs: 900, backgroundDeadlineMs: 5000, maxRequestBytes: 131072, maxQuestions: 12, allowUncalibratedActuation: false, monthlyBudgetMicroUsd: JEV_BUDGET_DEFAULT_MICRO_USD },
   privacy: { sourceEgress: 'deny-until-approved', remoteTelemetry: 'off', rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },

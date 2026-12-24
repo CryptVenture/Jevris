@@ -103,7 +103,7 @@ test('ActionIntent enforces the Action restrictions and a reservation for route-
 
 test('model ids accept exact ids and a numeric revision suffix only', () => {
   const route = (modelId) => ({ kind: 'route-worker', taskId: 't', modelId, profileId: 'p' });
-  for (const id of ['claude-opus-4-1', 'claude-sonnet-4-5-20250929', 'us.anthropic.claude-sonnet-4-v1:0', 'jev-1.13.0']) {
+  for (const id of ['claude-opus-4-1', 'claude-sonnet-4-5-20250929', 'us.anthropic.claude-sonnet-4-v1:0', 'jev-1.16.0']) {
     assert.equal(c.ActionContract.validate(route(id)).ok, true, id);
   }
   for (const id of ['claude:latest', 'a:b:1', 'x:', 'model id', 'https://x:1']) {

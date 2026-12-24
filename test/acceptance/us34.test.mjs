@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { load, story } from './lib.mjs';
 import { ASSUMPTIONS, SLICE, VOLUME, calibrationSigner, policy, quality, registry } from './router-fixture.mjs';
 
-// US34: the released worker-readiness calibration was made for jev-1.13.0, the current question
+// US34: the released worker-readiness calibration was made for jev-1.16.0, the current question
 // text and the current state encoder. Each of the three changes in turn. The loader refuses the
 // release for the changed context, so automated routing stops (nothing is reserved or launched),
 // and drift detection disables automation without touching the threshold. Automation comes back
@@ -48,7 +48,7 @@ story('US34', async ({ then, sandbox, evidence }) => {
     encoder: await route({ ...current, encoderHash: contentHash({ encoderId: 'jevris-conservative-v2' }) }),
   };
   const drift = evals.detectDrift(
-    { decisionSpecId: current.decisionSpecId, calibrationId: 'cal-worker-readiness-acceptance', modelId: 'jev-1.13.0', questionHash: current.questionHash, encoderHash: current.encoderHash, policyHash: contentHash({ policy: 1 }), sliceMix: { [SLICE]: 1 }, threshold: 0.8 },
+    { decisionSpecId: current.decisionSpecId, calibrationId: 'cal-worker-readiness-acceptance', modelId: 'jev-1.16.0', questionHash: current.questionHash, encoderHash: current.encoderHash, policyHash: contentHash({ policy: 1 }), sliceMix: { [SLICE]: 1 }, threshold: 0.8 },
     { modelId: 'jev-1.14.0', questionHash: current.questionHash, encoderHash: current.encoderHash, policyHash: contentHash({ policy: 1 }), sliceCounts: { [SLICE]: 60 }, observedAt: new Date(now).toISOString() },
   );
 

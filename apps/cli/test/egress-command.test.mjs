@@ -27,7 +27,7 @@ function hostDocument(overrides = {}) {
     egress: 'deny-until-approved',
     retention: { rawArtifactRetentionDays: 3, decisionRetentionDays: 20 },
     budget: { maxRequestBytes: 4096 },
-    pin: { model: 'jev-1.13.0', respectHumanPins: true },
+    pin: { model: 'jev-1.16.0', respectHumanPins: true },
     packPrivileges: ['advise'],
     credentialRef: 'host-secret:typesafe-primary',
     installerEnvName: 'JEVRIS_INSTALLER_KEY',

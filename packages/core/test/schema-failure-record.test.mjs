@@ -16,7 +16,7 @@ const CANARY = 'CANARY_CHOICE_not_in_spec';
 function choiceBytes(choice, probabilities) {
   return new TextEncoder().encode(
     JSON.stringify({
-      model: 'jev-1.13.0',
+      model: 'jev-1.16.0',
       answers: {
         failureFamily: {
           type: 'choice',

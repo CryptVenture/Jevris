@@ -222,7 +222,7 @@ test('a summary record of a run that asked Jev says its question has a record of
     assert.doesNotMatch(summary.text, /no provider call was made|no model answered/, `${adviser.spec}: the text does not say both`);
     // The question's own record is the engine's: the model and the usage, and nothing of the adviser's lines.
     const call = await explained(engine, run.call);
-    assert.equal(call.provider, 'Provider: model jev-1.13.0, 300 input and 10 output tokens; usage as reported by the provider.', adviser.spec);
+    assert.equal(call.provider, 'Provider: model jev-1.16.0, 300 input and 10 output tokens; usage as reported by the provider.', adviser.spec);
     assert.doesNotMatch(call.text, /Jev not asked|Jev was not asked|Jev gave no usable answer|Check ranking:|Slice classification:|Worker readiness:|Repeated failure:|New task:/, `${adviser.spec}: the call's own record is explained as a provider call`);
   }
   const { engine } = await setup(t, jevAnswer);
@@ -244,7 +244,7 @@ test('a run answered from the decision cache says the cache answered; the cache-
     assert.doesNotMatch(summary.text, /no model answered/);
     const hit = await explained(engine, again.call);
     assert.deepEqual(hit.record.reasonCodes.includes('CACHE_HIT'), true, `${adviser.spec}: ${again.call} is the cache-hit record`);
-    assert.equal(hit.provider, 'Provider: model jev-1.13.0; no provider call was made.', adviser.spec);
+    assert.equal(hit.provider, 'Provider: model jev-1.16.0; no provider call was made.', adviser.spec);
     assert.doesNotMatch(hit.text, /Jev not asked|Jev was not asked|Jev gave no usable answer/);
   }
   const { engine } = await setup(t, jevAnswer);
@@ -288,12 +288,12 @@ function record(over = {}) {
 
 test('a record that shows a provider call names the model and the usage, or says the usage is unknown; one that made none says so', () => {
   const line = (over) => core.explainDecision(record(over)).split('\n').find((l) => l.startsWith('Provider:'));
-  assert.equal(line({ outcome: 'advisory', modelResolved: 'jev-1.13.0', usage: { inputTokens: 300, outputTokens: 10 }, billingBasis: 'provider-reported-usage', providerCalls: 1, reasonCodes: ['DECISION_ADVISORY'], proposedAction: { kind: 'advise', templateId: 'route', evidenceIds: [] } }), 'Provider: model jev-1.13.0, 300 input and 10 output tokens; usage as reported by the provider.');
-  assert.equal(line({ outcome: 'abstained', modelResolved: 'jev-1.13.0', usage: null, billingBasis: 'estimate-pending-reconcile', providerCalls: 1 }), 'Provider: model jev-1.13.0; usage unknown; the reserved estimate is held until billing is reconciled.');
+  assert.equal(line({ outcome: 'advisory', modelResolved: 'jev-1.16.0', usage: { inputTokens: 300, outputTokens: 10 }, billingBasis: 'provider-reported-usage', providerCalls: 1, reasonCodes: ['DECISION_ADVISORY'], proposedAction: { kind: 'advise', templateId: 'route', evidenceIds: [] } }), 'Provider: model jev-1.16.0, 300 input and 10 output tokens; usage as reported by the provider.');
+  assert.equal(line({ outcome: 'abstained', modelResolved: 'jev-1.16.0', usage: null, billingBasis: 'estimate-pending-reconcile', providerCalls: 1 }), 'Provider: model jev-1.16.0; usage unknown; the reserved estimate is held until billing is reconciled.');
   assert.equal(line({ outcome: 'abstained' }), 'Provider: no model answered; no provider call was made.');
   // A summary-shaped record that does carry a call (a model, usage and a billing basis) is explained by what it carries, never as "none on this record".
-  const carrying = line({ specId: 'repeated-failure', outcome: 'advisory', modelResolved: 'jev-1.13.0', usage: { inputTokens: 5, outputTokens: 1 }, billingBasis: 'provider-reported-usage', providerCalls: 1, reasonCodes: ['FAIL_FAMILY_SHELL_NONZERO', 'FAIL_ASKED_1', 'JEV_CACHE_MISS', 'DECISION_ADVISORY'], proposedAction: { kind: 'advise', templateId: 'repeated-failure', evidenceIds: [] } });
-  assert.equal(carrying, 'Provider: model jev-1.13.0, 5 input and 1 output tokens; usage as reported by the provider.');
+  const carrying = line({ specId: 'repeated-failure', outcome: 'advisory', modelResolved: 'jev-1.16.0', usage: { inputTokens: 5, outputTokens: 1 }, billingBasis: 'provider-reported-usage', providerCalls: 1, reasonCodes: ['FAIL_FAMILY_SHELL_NONZERO', 'FAIL_ASKED_1', 'JEV_CACHE_MISS', 'DECISION_ADVISORY'], proposedAction: { kind: 'advise', templateId: 'repeated-failure', evidenceIds: [] } });
+  assert.equal(carrying, 'Provider: model jev-1.16.0, 5 input and 1 output tokens; usage as reported by the provider.');
 });
 
 test('the explain op carries the same text, and the structured trace fields of the summary are unchanged', async (t) => {

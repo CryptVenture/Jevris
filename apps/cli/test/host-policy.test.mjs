@@ -25,7 +25,7 @@ function validHost(overrides = {}) {
     egress: 'deny-until-approved',
     retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },
     budget: { maxRequestBytes: 131072 },
-    pin: { model: 'jev-1.13.0', respectHumanPins: true },
+    pin: { model: 'jev-1.16.0', respectHumanPins: true },
     packPrivileges: ['advise', 'abstain'],
     credentialRef: 'host-secret:typesafe-primary',
     installerEnvName: 'JEVRIS_INSTALLER_KEY',
@@ -115,7 +115,7 @@ test('a host file outside the workspace is administrator policy and the file has
     assert.equal(active.egress, 'deny-until-approved');
     assert.equal(active.credentialRef, 'host-secret:typesafe-primary');
     assert.equal(active.allowUncalibratedActuation, false);
-    assert.equal(active.pin.model, 'jev-1.13.0');
+    assert.equal(active.pin.model, 'jev-1.16.0');
     assert.deepEqual(await assertOwnerOnly(activePath(home)), { ok: true });
     assert.equal(await exists(join(configDir(home), 'policy-previous.json')), false);
   });

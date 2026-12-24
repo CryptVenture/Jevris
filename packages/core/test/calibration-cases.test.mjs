@@ -20,7 +20,7 @@ function row(decisionId, extra = {}) {
 }
 function record(decisionId, extra = {}) {
   return {
-    decisionId, specId: 'task-profile', specVersion: 'v1', workspaceId: 'wCal', modelResolved: 'jev-1.13.0',
+    decisionId, specId: 'task-profile', specVersion: 'v1', workspaceId: 'wCal', modelResolved: 'jev-1.16.0',
     hashes: { questionHash: 'a'.repeat(64), packetHash: null },
     answerProbabilities: [{ questionId: 'ready', type: 'noul', probability: 0.8 }, { questionId: 'size', type: 'choice', probability: 0.6 }],
     ...extra,
@@ -64,7 +64,7 @@ test('verified outcomes become cases per question; unverified, session-only and 
   assert.equal(exported.groups.length, 2);
   const noul = exported.groups.find((g) => g.questionId === 'ready');
   assert.equal(noul.questionType, 'noul');
-  assert.equal(noul.model, 'jev-1.13.0');
+  assert.equal(noul.model, 'jev-1.16.0');
   assert.equal(noul.sliceBasis, 'decision-spec');
   assert.deepEqual(noul.cases, [
     { sliceId: 'task-profile', probability: 0.8, outcome: true },

@@ -105,7 +105,7 @@ test('off fallback writes the fixture and a replayed token writes nothing', asyn
       credential,
       nowMs: 1000,
       replay,
-      approvedModel: 'jev-1.13.0',
+      approvedModel: 'jev-1.16.0',
       providerRoute: 'providerDirect',
       policyVersion: 'policyV1',
       networkPolicy: 'allowed',
@@ -167,7 +167,7 @@ test('off fallback writes the fixture and a replayed token writes nothing', asyn
       credential,
       nowMs: 1000,
       replay,
-      approvedModel: 'jev-1.13.0',
+      approvedModel: 'jev-1.16.0',
       providerRoute: 'providerDirect',
       policyVersion: 'policyV1',
       networkPolicy: 'allowed',
@@ -241,7 +241,7 @@ async function freshRuntime(mode, destination, callerExtra) {
     },
     nowMs: 1000,
     replay: runtime.createAntiReplayStore(),
-    approvedModel: 'jev-1.13.0',
+    approvedModel: 'jev-1.16.0',
     providerRoute: 'providerDirect',
     policyVersion: 'policyV1',
     networkPolicy: 'allowed',
@@ -362,7 +362,7 @@ function runtimeArgs(seen, destination, caller, credential, replay, nowMs) {
     credential,
     nowMs,
     replay,
-    approvedModel: 'jev-1.13.0',
+    approvedModel: 'jev-1.16.0',
     providerRoute: 'providerDirect',
     policyVersion: 'policyV1',
     networkPolicy: 'allowed',
@@ -855,7 +855,7 @@ test('timeout, overload, and prohibited record a rules-only class and call no pr
         name: 'timeout',
         errorClass: 'timeout',
         explanation: TIMEOUT_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'timeout', networkPolicy: 'allowed' },
       },
       {
@@ -873,35 +873,35 @@ test('timeout, overload, and prohibited record a rules-only class and call no pr
         name: 'overload',
         errorClass: 'overload',
         explanation: OVERLOAD_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'available', networkPolicy: 'allowed', status: 529 },
       },
       {
         name: 'prohibited',
         errorClass: 'prohibited',
         explanation: PROHIBITED_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'available', networkPolicy: 'prohibited' },
       },
       {
         name: 'prohibited-over-529',
         errorClass: 'prohibited',
         explanation: PROHIBITED_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'available', networkPolicy: 'prohibited', status: 529 },
       },
       {
         name: 'timeout-over-529',
         errorClass: 'timeout',
         explanation: TIMEOUT_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'timeout', networkPolicy: 'allowed', status: 529 },
       },
       {
         name: 'prohibited-over-timeout',
         errorClass: 'prohibited',
         explanation: PROHIBITED_EXPLANATION,
-        approvedModel: 'jev-1.13.0',
+        approvedModel: 'jev-1.16.0',
         patch: { availability: 'timeout', networkPolicy: 'prohibited', status: 529 },
       },
     ];
@@ -1566,7 +1566,7 @@ test('a probe does not resume actuation when identity or policy differs', async 
     assert.equal(JSON.stringify(model.result).includes(SOURCE_CANARY), false);
 
     const policy = await probeCase(dir, 'policy.json', () => ({
-      model: 'jev-1.13.0',
+      model: 'jev-1.16.0',
       policyVersion: 'policy-other',
     }));
     assert.equal(policy.result.restore, 'observation');
@@ -1577,7 +1577,7 @@ test('a probe does not resume actuation when identity or policy differs', async 
     const match = await probeCase(
       dir,
       'match.json',
-      () => ({ model: 'jev-1.13.0', policyVersion: 'policyCustom' }),
+      () => ({ model: 'jev-1.16.0', policyVersion: 'policyCustom' }),
       (ctx) => {
         ctx.args.policyVersion = 'policyCustom';
       },
@@ -1727,7 +1727,7 @@ test('a ready allowed call records a decision that is not applied', async () => 
     ctx.args.connectivity = 'returned';
     ctx.args.circuit = 'open';
     ctx.args.probes = probeMemory();
-    ctx.args.probe = () => ({ model: 'jev-1.13.0', policyVersion: 'policyV1' });
+    ctx.args.probe = () => ({ model: 'jev-1.16.0', policyVersion: 'policyV1' });
     const result = await ctx.runtime.runLocalRuntime(ctx.args);
 
     assert.equal(prepared.reads(), 2);

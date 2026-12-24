@@ -78,7 +78,7 @@ function assertValidRequest(entry, label) {
   assert.equal(entry.method, 'POST', `${label}: method`);
   assert.equal(entry.path, '/v1/systemone', `${label}: path`);
   const wire = JSON.parse(entry.body);
-  assert.equal(wire.model, 'jev-1.13.0', `${label}: model`);
+  assert.equal(wire.model, 'jev-1.16.0', `${label}: model`);
   assert.equal(wire.state !== null && typeof wire.state === 'object' && typeof wire.state.objective === 'string', true, `${label}: no state`);
   assertQuestions(wire.questions, label);
 }

@@ -262,7 +262,7 @@ test('a consult answer below the confidence floor is not used: Choice under 0.6 
     write(f.home, '.claude/skills/pdf-tools/SKILL.md', '---\nname: pdf-tools\ndescription: Extract text and tables from PDF files\n---\n');
     write(f.home, '.codex/skills/sql-helper/SKILL.md', '---\nname: sql-helper\ndescription: Extract tables from SQL dumps\n---\n');
     const intent = { intent: 'extract the tables' };
-    // Measured live (jev-1.13.0, 2026-10-03): a capability consult used every answer. 12 of 33 came back below 0.6
+    // Measured live (jev-1.16.0, 2026-10-03): a capability consult used every answer. 12 of 33 came back below 0.6
     // (a canary module at 0.24, a host-triage recommendation at 0.16, a failure-loop step at 0.48).
     const rulesChoice = ok(await f.advise('C33', intent, { engine: engine({}) })).recommendation;
     const sure = ok(await f.advise('C33', intent, { engine: engine({ C33: { choice: 'sql-helper', confidence: 0.86, probabilities: { 'sql-helper': 0.9, 'pdf-tools': 0.05, none: 0.05 } } }) }));

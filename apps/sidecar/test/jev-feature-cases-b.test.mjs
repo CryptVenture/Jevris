@@ -47,7 +47,7 @@ const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0
 function validRequest(id, text) {
   assert.ok(Buffer.byteLength(text) <= MAX_REQUEST_BYTES, `${id}: the request is over the byte cap`);
   const body = JSON.parse(text);
-  assert.equal(body.model, 'jev-1.13.0', `${id}: the model is not the pin`);
+  assert.equal(body.model, 'jev-1.16.0', `${id}: the model is not the pin`);
   assert.ok(isObject(body.questions), `${id}: no questions object`);
   const ids = Object.keys(body.questions);
   assert.ok(ids.length >= 1 && ids.length <= MAX_QUESTIONS, `${id}: ${String(ids.length)} questions`);

@@ -6,7 +6,7 @@
       "decisionId": "decisionAdvisory",
       "policyVersion": "policyV1",
       "evidenceRevision": "revisionA",
-      "resolvedModel": "jev-1.13.0",
+      "resolvedModel": "jev-1.16.0",
       "outcome": "advisory",
       "reasonCode": "CHOICE_RECORDED",
       "usage": {

@@ -35,7 +35,7 @@ const RESULT_KEYS = ['applied', 'outcome', 'reasonCode', 'freshDecision', 'fileW
 
 function validAnswerBytes() {
   const body = {
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     answers: {
       failureFamily: {
         type: 'choice',
@@ -165,7 +165,7 @@ test('fixture path is the versioned advisory document', () => {
   assert.equal(existsSync(new URL('../../../fixtures/ledger/advisory-record.json', import.meta.url)), true);
   assert.equal(advisoryFixture.schemaVersion, '1.0');
   assert.equal(advisoryFixture.records[0].decisionId, 'decisionAdvisory');
-  assert.equal(advisoryFixture.records[0].resolvedModel, 'jev-1.13.0');
+  assert.equal(advisoryFixture.records[0].resolvedModel, 'jev-1.16.0');
   assert.equal(advisoryFixture.records[0].outcome, 'advisory');
 });
 
@@ -458,7 +458,7 @@ test('in-flight revision change is stored and cannot actuate', async () => {
     assert.equal(record.outcome, 'stale');
     assert.equal(record.reasonCode, 'STALE');
     assert.equal(record.applied, false);
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
     assert.equal(record.explanation, STALE_EXPLANATION);
     assert.equal(record.reservationMicroUsd, '1000000');
     assert.equal(record.nonOwnedBilling, 'unknown');
@@ -520,7 +520,7 @@ test('an in-flight mismatch that is not still useful is not scheduled', async ()
     assert.equal(result.applied, false);
     const record = JSON.parse(readFileSync(destination, 'utf8')).records[0];
     assert.equal(record.freshDecision, 'not-scheduled');
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -548,7 +548,7 @@ test('a useful affordable in-flight mismatch is scheduled without a second port 
     const record = JSON.parse(readFileSync(destination, 'utf8')).records[0];
     assert.equal(record.freshDecision, 'scheduled');
     assert.equal(record.applied, false);
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
     assert.equal(record.reservationMicroUsd, '1000000');
     const replay = await recordDecision(advisoryArgs(destination, port, {
       decisionId: 'decisionStaleScheduled',
@@ -581,7 +581,7 @@ test('an in-flight mismatch that consumes the remaining reservation is not sched
     const record = JSON.parse(readFileSync(destination, 'utf8')).records[0];
     assert.equal(record.freshDecision, 'not-scheduled');
     assert.equal(record.reservationMicroUsd, '1000000');
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -793,7 +793,7 @@ test('a non-finite clock after the port is a deadline and is not scheduled', asy
     assert.equal(result.applied, false);
     assert.equal(result.freshDecision, 'not-scheduled');
     const record = JSON.parse(readFileSync(destination, 'utf8')).records[0];
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
     assert.equal(record.explanation, DEADLINE_EXPLANATION);
     assert.equal(record.freshDecision, 'not-scheduled');
     assert.equal(record.reservationMicroUsd, '1000000');
@@ -826,7 +826,7 @@ test('an in-flight deadline stores the model and is not scheduled', async () => 
     const record = JSON.parse(readFileSync(destination, 'utf8')).records[0];
     assert.equal(record.reasonCode, 'DEADLINE');
     assert.equal(record.applied, false);
-    assert.equal(record.resolvedModel, 'jev-1.13.0');
+    assert.equal(record.resolvedModel, 'jev-1.16.0');
     assert.equal(record.freshDecision, 'not-scheduled');
     assert.equal(record.explanation, DEADLINE_EXPLANATION);
     assert.equal(record.reservationMicroUsd, '1000000');

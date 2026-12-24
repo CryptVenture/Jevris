@@ -70,7 +70,7 @@ test('a workspace file and organization policy only narrow (SET-02)', async () =
         egress: 'deny-until-approved',
         retention: { rawArtifactRetentionDays: 3, decisionRetentionDays: 10 },
         budget: { maxRequestBytes: 65536 },
-        pin: { model: 'jev-1.13.0', respectHumanPins: true },
+        pin: { model: 'jev-1.16.0', respectHumanPins: true },
         packPrivileges: [],
         credentialRef: 'host-secret:typesafe-primary',
         installerEnvName: 'TYPESAFE_API_KEY',
@@ -104,7 +104,7 @@ test('managed-worker routing is bounded-auto from install; raising it again need
     const confirmed = await setConfigValue({ home: f.home, key: 'routing.managedWorkers', value: 'bounded-auto', dryRun: false, confirmed: true });
     assert.deepEqual([confirmed.effective.managedWorkers, JSON.parse(readFileSync(file, 'utf8')).routing.managedWorkers], ['bounded-auto', 'bounded-auto']);
     // The organization's mode still caps it.
-    writeFileSync(join(f.configDir, 'organization.json'), JSON.stringify({ schemaVersion: '1.0', mode: 'advise', egress: 'deny-until-approved', retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 }, budget: { maxRequestBytes: 131072 }, pin: { model: 'jev-1.13.0', respectHumanPins: true }, packPrivileges: [], credentialRef: 'host-secret:typesafe-primary', installerEnvName: 'TYPESAFE_API_KEY', allowUncalibratedActuation: false }));
+    writeFileSync(join(f.configDir, 'organization.json'), JSON.stringify({ schemaVersion: '1.0', mode: 'advise', egress: 'deny-until-approved', retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 }, budget: { maxRequestBytes: 131072 }, pin: { model: 'jev-1.16.0', respectHumanPins: true }, packPrivileges: [], credentialRef: 'host-secret:typesafe-primary', installerEnvName: 'TYPESAFE_API_KEY', allowUncalibratedActuation: false }));
     assert.equal(readEffectiveConfig({ home: f.home, workspaceRoot: f.repo }).config.routing.managedWorkers, 'advise');
   } finally {
     f.done();
@@ -145,7 +145,7 @@ test('set --dry-run shows a diff and writes nothing; set writes only product key
     assert.equal(JSON.parse(readFileSync(join(f.configDir, 'jevris.config.json'), 'utf8')).orchestration.maxConcurrentWorkers, 3);
     assert.equal(real.nativePermissionsChanged, false);
     // JEV-0050: privacy.sourceEgress is the person's own half of consent and is settable at a terminal (source-egress-preference.test.mjs); the keys an administrator owns still refuse.
-    assert.match((await setConfigValue({ home: f.home, key: 'provider.model', value: 'jev-1.13.0', dryRun: false })).message, /host policy/);
+    assert.match((await setConfigValue({ home: f.home, key: 'provider.model', value: 'jev-1.16.0', dryRun: false })).message, /host policy/);
     assert.match((await setConfigValue({ home: f.home, key: 'decisions.allowUncalibratedActuation', value: 'true', dryRun: false })).message, /never allowed/);
     assert.match((await setConfigValue({ home: f.home, key: 'nope', value: '1', dryRun: false })).message, /not a setting/);
     assert.match((await setConfigValue({ home: f.home, key: 'orchestration.maxConcurrentWorkers', value: '99', dryRun: false })).message, /not a valid value/);
@@ -170,7 +170,7 @@ test('organization.json is parsed by one validator; retention is capped by the o
         egress: 'deny-until-approved',
         retention: { rawArtifactRetentionDays: 2, decisionRetentionDays: 60 },
         budget: { maxRequestBytes: 131072 },
-        pin: { model: 'jev-1.13.0', respectHumanPins: true },
+        pin: { model: 'jev-1.16.0', respectHumanPins: true },
         packPrivileges: [],
         credentialRef: 'host-secret:typesafe-primary',
         installerEnvName: 'TYPESAFE_API_KEY',

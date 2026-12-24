@@ -42,7 +42,7 @@ test('three-arm shadow comparison records policy version and does not change the
       policyVersion: 'policyV1',
       actualModel: 'claude-sonnet-5',
       rulesInput: { kind: 'known-failure', family: 'type_error', note: SOURCE_CANARY },
-      jevLabel: 'jev-1.13.0',
+      jevLabel: 'jev-1.16.0',
       setting: { provenance: 'administrator', sourceEgress: 'approved-scoped' },
       untrustedClaims: [],
       destination,
@@ -71,7 +71,7 @@ test('three-arm shadow comparison records policy version and does not change the
     assert.equal(parsed.policyVersion, 'policyV1');
     assert.equal(parsed.rulesRecommendation, 'KNOWN_FAILURE');
     assert.equal(parsed.nativeRecommendation, 'claude-sonnet-5');
-    assert.equal(parsed.jevRecommendation, 'jev-1.13.0');
+    assert.equal(parsed.jevRecommendation, 'jev-1.16.0');
     assert.equal(parsed.actualModel, 'claude-sonnet-5');
     assert.equal(parsed.actualWorker, null);
     assert.equal(parsed.applied, false);
@@ -132,7 +132,7 @@ test('denied egress nulls the Jev arm and does not send', async () => {
       policyVersion: 'policyV1',
       actualModel: 'claude-sonnet-5',
       rulesInput: { kind: 'known-failure', family: 'type_error' },
-      jevLabel: 'jev-1.13.0',
+      jevLabel: 'jev-1.16.0',
       untrustedClaims: [],
       destination,
     });
@@ -154,7 +154,7 @@ test('ambiguous rules input stores a null rules arm and keeps the pin', async ()
   try {
     const result = await comparison({
       rulesInput: { kind: 'ambiguous-failure' },
-      jevLabel: 'jev-1.13.0',
+      jevLabel: 'jev-1.16.0',
       destination,
     });
     assert.equal(result.fileWritten, true);
@@ -175,7 +175,7 @@ test('source text is not copied and an invalid label stays null', async () => {
   const omitted = join(dir, 'invalid-label.json');
   try {
     const rejected = await comparison({
-      jevLabel: 'jev-1.13.0',
+      jevLabel: 'jev-1.16.0',
       destination,
       sourceText: SOURCE_CANARY,
       secretText: SOURCE_CANARY,
@@ -204,7 +204,7 @@ test('source text is not copied and an invalid label stays null', async () => {
 test('the contracts barrel re-exports the comparison type and keeps the pinned model', async () => {
   const contracts = await import('../../contracts/dist/index.js');
   const declarations = readFileSync(new URL('../../contracts/dist/index.d.ts', import.meta.url), 'utf8');
-  assert.equal(contracts.PINNED_MODEL, 'jev-1.13.0');
+  assert.equal(contracts.PINNED_MODEL, 'jev-1.16.0');
   assert.deepEqual([...contracts.SHADOW_COMPARISON_KEYS], SHADOW_COMPARISON_KEYS);
   assert.equal(contracts.SHADOW_COMPARISON_SCHEMA_VERSION, '1.0');
   assert.equal(declarations.includes('ShadowComparisonFile'), true);
@@ -281,7 +281,7 @@ test('a tampered comparison is not accepted and an omitted path stays in memory'
       policyVersion: 'policyV1',
       actualModel: 'claude-sonnet-5',
       rulesInput: { kind: 'known-failure', family: 'type_error' },
-      jevLabel: 'jev-1.13.0',
+      jevLabel: 'jev-1.16.0',
       setting: approvedSetting(),
       untrustedClaims: [],
     });

@@ -354,7 +354,7 @@ function journalEntry(id, extra = {}) {
       decisionId: id,
       specId: 'route',
       specVersion: 'spec-2',
-      modelResolved: 'jev-1.13.0',
+      modelResolved: 'jev-1.16.0',
       mode: 'advisory',
       evidenceRevision: 'rev1',
       outcome: 'refused',
@@ -387,7 +387,7 @@ test('terminal journal decisions archive into immutable rows with versions, late
   assert.equal(d1.workspaceId, 'wAbc');
   assert.equal(d1.kind, 'route');
   assert.equal(d1.specVersion, 'spec-2');
-  assert.equal(d1.model, 'jev-1.13.0');
+  assert.equal(d1.model, 'jev-1.16.0');
   assert.equal(d1.encoderVersion, 'packet-1');
   assert.equal(d1.calibrationVersion, 'cal-3');
   assert.equal(d1.policyVersion, 'policy-7');
@@ -414,7 +414,7 @@ test('the legacy JSON decision ledger migrates into the store and is retired (DA
   writeFileSync(ledger, JSON.stringify({
     schemaVersion: '1.0',
     records: [
-      { schemaVersion: '1.0', decisionId: 'old1', policyVersion: 'p1', evidenceRevision: 'r', resolvedModel: 'jev-1.13.0', outcome: 'advisory', reasonCode: 'CHOICE_RECORDED', usage: { inputTokens: 5, outputTokens: 1 }, applied: false, reservationMicroUsd: '12' },
+      { schemaVersion: '1.0', decisionId: 'old1', policyVersion: 'p1', evidenceRevision: 'r', resolvedModel: 'jev-1.16.0', outcome: 'advisory', reasonCode: 'CHOICE_RECORDED', usage: { inputTokens: 5, outputTokens: 1 }, applied: false, reservationMicroUsd: '12' },
       { schemaVersion: '1.0', decisionId: 'old2', policyVersion: 'p1', evidenceRevision: 'r', resolvedModel: null, outcome: 'refused', reasonCode: 'DEADLINE', usage: null, applied: false },
     ],
   }));

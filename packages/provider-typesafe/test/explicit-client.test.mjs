@@ -6,7 +6,7 @@ const { explicitClientConfig } = await import('../dist/index.js');
 const FIELDS = {
   apiKey: 'fixture-key',
   baseURL: 'https://api.typesafe.ai',
-  defaultModel: 'jev-1.13.0',
+  defaultModel: 'jev-1.16.0',
   logLevel: 'warn',
 };
 
@@ -16,7 +16,7 @@ test('explicitClientConfig returns only the four client fields', () => {
   assert.deepEqual(Object.keys(fields).sort(), ['apiKey', 'baseURL', 'defaultModel', 'logLevel']);
   assert.equal(fields.apiKey, 'fixture-key');
   assert.equal(fields.baseURL, 'https://api.typesafe.ai');
-  assert.equal(fields.defaultModel, 'jev-1.13.0');
+  assert.equal(fields.defaultModel, 'jev-1.16.0');
   assert.equal(fields.logLevel, 'warn');
 });
 

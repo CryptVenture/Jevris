@@ -13,7 +13,7 @@ const KEYS = generateKeyPairSync('ed25519');
 const RELEASE_KEY = { privateKeyPem: KEYS.privateKey.export({ type: 'pkcs8', format: 'pem' }), keyId: 'calibration-test-key' };
 const TRUSTED = new Map([['calibration-test-key', KEYS.publicKey.export({ type: 'spki', format: 'pem' })]]);
 const CONTEXT = {
-  nowMs: Date.parse('2026-09-25T12:00:00Z'), decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1', questionHash: H('a'), modelId: 'jev-1.13.0', modelRevisionHash: H('b'), encoderHash: H('c'), sliceId: 'bounded-edit',
+  nowMs: Date.parse('2026-09-25T12:00:00Z'), decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1', questionHash: H('a'), modelId: 'jev-1.16.0', modelRevisionHash: H('b'), encoderHash: H('c'), sliceId: 'bounded-edit',
 };
 
 const C = (sliceId, probability, outcome) => ({ sliceId, probability, outcome });
@@ -27,7 +27,7 @@ function cases(slice, high, low, lowFailures) {
 function input(overrides = {}) {
   return {
     id: 'cal-worker-readiness-synthetic-2', decisionSpecId: 'worker-readiness', decisionSpecVersion: 'v1',
-    dataset: { id: 'synthetic-routing-corpus', version: 'v2', contentHash: H('d') }, questionHash: H('a'), model: { modelId: 'jev-1.13.0', revisionHash: H('b') }, encoderHash: H('c'),
+    dataset: { id: 'synthetic-routing-corpus', version: 'v2', contentHash: H('d') }, questionHash: H('a'), model: { modelId: 'jev-1.16.0', revisionHash: H('b') }, encoderHash: H('c'),
     errorBudget: 0.05,
     calibration: [...cases('bounded-edit', 100, 20, 10), ...cases('tiny-slice', 8, 4, 2)],
     holdout: [...cases('bounded-edit', 50, 10, 5), ...cases('tiny-slice', 4, 2, 1)],

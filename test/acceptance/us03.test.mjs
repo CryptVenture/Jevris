@@ -17,7 +17,7 @@ const HOST = {
   egress: 'approved-scoped',
   retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },
   budget: { maxRequestBytes: 65536 },
-  pin: { model: 'jev-1.13.0', respectHumanPins: true },
+  pin: { model: 'jev-1.16.0', respectHumanPins: true },
   packPrivileges: [],
   credentialRef: 'host-secret:typesafe-primary',
   installerEnvName: 'JEVRIS_INSTALLER_KEY',

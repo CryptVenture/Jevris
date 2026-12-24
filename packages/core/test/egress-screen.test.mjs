@@ -172,7 +172,7 @@ test('a data scope can allow a rule explicitly; paths can be left out (GOV-08)',
 
 test('the free text of a Jev request is the evidence text and a task statement, never Jevris-authored fields (GOV-01)', () => {
   const body = {
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     state: {
       objective: 'Classify the failure pattern.',
       task: 'Add a display label',

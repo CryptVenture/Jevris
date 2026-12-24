@@ -55,7 +55,7 @@ test('production loader abstains and does not create a release', async () => {
     const missing = await loadReleasedCalibration(home, 'slice-evaluated');
     assert.equal(missing.outcome, 'abstain');
     assert.equal(missing.sliceId, 'slice-evaluated');
-    assert.equal(missing.requestedModel, 'jev-1.13.0');
+    assert.equal(missing.requestedModel, 'jev-1.16.0');
     assert.equal(missing.observedModel, 'unknown');
     assert.equal(missing.threshold, null);
     assertNoGrant(missing);
@@ -94,7 +94,7 @@ test('the dated tariff has no unsourced row and keeps aliases out of automation'
   assert.equal(contracts.TARIFF_FETCHED_ON, '2026-09-24');
   assert.equal(contracts.accountQuota, null);
   const rows = contracts.tariffRows;
-  const jev = rows.find((row) => row.modelId === 'jev-1.13.0');
+  const jev = rows.find((row) => row.modelId === 'jev-1.16.0');
   assert.equal(jev.inputMicroUsdPerMillion, 42000);
   assert.equal(jev.outputMicroUsdPerMillion, 0);
   assert.equal(jev.eligibleForPrice, true);

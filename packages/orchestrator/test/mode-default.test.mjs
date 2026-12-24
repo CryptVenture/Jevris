@@ -87,7 +87,7 @@ test('SR-19: configure set of a value above the effective one needs confirmed (a
   // An administrator ceiling counts: under organization observe, advise is a raise even though the file says bounded-auto.
   const org = home({ ...DEFAULT_CONFIG });
   await migrateModeDefault({ home: org.home });
-  writeFileSync(join(jevrisPaths({ home: org.home }).config, 'organization.json'), JSON.stringify({ schemaVersion: '1.0', mode: 'observe', egress: 'deny-until-approved', retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 }, budget: { maxRequestBytes: 131072 }, pin: { model: 'jev-1.13.0', respectHumanPins: true }, packPrivileges: [], credentialRef: 'host-secret:typesafe-primary', installerEnvName: 'TYPESAFE_API_KEY', allowUncalibratedActuation: false }));
+  writeFileSync(join(jevrisPaths({ home: org.home }).config, 'organization.json'), JSON.stringify({ schemaVersion: '1.0', mode: 'observe', egress: 'deny-until-approved', retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 }, budget: { maxRequestBytes: 131072 }, pin: { model: 'jev-1.16.0', respectHumanPins: true }, packPrivileges: [], credentialRef: 'host-secret:typesafe-primary', installerEnvName: 'TYPESAFE_API_KEY', allowUncalibratedActuation: false }));
   assert.equal(raisesAuthority({ home: org.home }, 'mode', 'advise'), true);
 });
 

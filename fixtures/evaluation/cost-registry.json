@@ -13,6 +13,17 @@
   "prices": [
     {
       "vendor": "TypeSafe",
+      "modelId": "jev-1.16.0",
+      "sourceUrl": "https://docs.typesafe.ai/models",
+      "fetchedOn": "2026-12-24",
+      "input": 0.042,
+      "output": null,
+      "unit": "USD per million tokens",
+      "provider": "typesafe",
+      "apiModelId": "jev-1.16.0"
+    },
+    {
+      "vendor": "TypeSafe",
       "modelId": "jev-1.13.0",
       "sourceUrl": "https://docs.typesafe.ai/models",
       "fetchedOn": "2026-09-25",

@@ -79,10 +79,10 @@ test('EVL-02/EVL-13: size floors and the hash-committed holdout manifest', () =>
 
 const H = (c) => `sha256:${c.repeat(64)}`;
 const BASELINE = {
-  decisionSpecId: 'worker-readiness', calibrationId: 'cal-1', modelId: 'jev-1.13.0', questionHash: H('a'), encoderHash: H('b'), policyHash: H('c'),
+  decisionSpecId: 'worker-readiness', calibrationId: 'cal-1', modelId: 'jev-1.16.0', questionHash: H('a'), encoderHash: H('b'), policyHash: H('c'),
   sliceMix: { 'bounded-edit': 0.5, docs: 0.5 }, threshold: 0.8,
 };
-const OBS = { modelId: 'jev-1.13.0', questionHash: H('a'), encoderHash: H('b'), policyHash: H('c'), sliceCounts: { 'bounded-edit': 25, docs: 25 }, observedAt: '2026-09-25T00:00:00Z' };
+const OBS = { modelId: 'jev-1.16.0', questionHash: H('a'), encoderHash: H('b'), policyHash: H('c'), sliceCounts: { 'bounded-edit': 25, docs: 25 }, observedAt: '2026-09-25T00:00:00Z' };
 
 test('EVL-04: drift disables automation and records a hypothesis; it never changes the threshold', () => {
   const steady = e.detectDrift(BASELINE, OBS);

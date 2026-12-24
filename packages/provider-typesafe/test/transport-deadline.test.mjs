@@ -32,7 +32,7 @@ function stalledBodyFetch() {
     started += 1;
     const body = new ReadableStream({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('{"model":"jev-1.13.0",'));
+        controller.enqueue(new TextEncoder().encode('{"model":"jev-1.16.0",'));
       },
     });
     return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });

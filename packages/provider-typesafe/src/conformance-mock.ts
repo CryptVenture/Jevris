@@ -14,7 +14,7 @@
  */
 import type { JevQuestion } from '@jevris/contracts';
 
-export const MOCK_MODEL = 'jev-1.13.0';
+export const MOCK_MODEL = 'jev-1.16.0';
 const KNOWN_MODELS = new Set([MOCK_MODEL, 'jev-latest', 'jev-preview']);
 
 export const CONFORMANCE_SCENARIOS = [

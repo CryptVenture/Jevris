@@ -120,7 +120,7 @@ test('R77: a circuit file written before R77 still loads (no openForMs), and its
   try {
     const path = join(dir, 'circuit.json');
     const c = clock(5_000_000);
-    const old = { state: 'open', consecutiveFailures: 5, consecutiveSuccesses: 0, openedAtMs: 5_000_000, disabledReason: null, configFingerprint: null, lastModel: 'jev-1.13.0', modelChanged: false, updatedAtMs: 5_000_000 };
+    const old = { state: 'open', consecutiveFailures: 5, consecutiveSuccesses: 0, openedAtMs: 5_000_000, disabledReason: null, configFingerprint: null, lastModel: 'jev-1.16.0', modelChanged: false, updatedAtMs: 5_000_000 };
     const auth = { ...old, state: 'disabled', openedAtMs: null, disabledReason: 'AUTH', configFingerprint: 'fp-a' };
     writeFileSync(path, JSON.stringify({ schemaVersion: 'jevris-circuit-1', entries: { [K]: old, 'typesafe:other': auth } }));
     const breaker = await CircuitBreaker.load(path, { now: c.now });
@@ -181,7 +181,7 @@ test('R77 follow-up: a person clears a billing or account disable without a new 
     // Observation first, as after a probe; the same key is admitted again.
     const after = breaker.snapshot(K, 'fp-a');
     assert.deepEqual([after.state, after.automation, after.observation, after.disabledReason], ['observe-only', false, true, null]);
-    for (let i = 0; i < 6; i++) breaker.recordSuccess(K, 'jev-1.13.0');
+    for (let i = 0; i < 6; i++) breaker.recordSuccess(K, 'jev-1.16.0');
     assert.equal(breaker.snapshot(K, 'fp-a').state, 'closed');
   }
   // A key refusal (401) is never cleared this way.

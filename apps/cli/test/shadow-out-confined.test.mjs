@@ -14,7 +14,7 @@ const FIXTURE = {
   policyVersion: 'policyV1',
   actualModel: 'claude-sonnet-5',
   rulesInput: { kind: 'known-failure', family: 'type_error' },
-  jevLabel: 'jev-1.13.0',
+  jevLabel: 'jev-1.16.0',
   setting: { provenance: 'administrator', sourceEgress: 'approved-scoped' },
   untrustedClaims: [],
 };

@@ -197,7 +197,7 @@ test('a task verified label joins the decisions made for it, with its receipt, a
   const f = await fixture();
   try {
     // The workspace's store view, as the sidecar's decision journal writes it.
-    const decision = { workspaceId: f.ws.workspaceId, decisionId: 'd1', taskId: 'T1', kind: 'route', specVersion: 'spec-2', model: 'jev-1.13.0', encoderVersion: 'packet-1', calibrationVersion: 'cal-3', policyVersion: 'policy-7', state: 'applied', outcome: 'advisory', reasonCodes: ['ROUTE_ADVICE'], latencyMs: 41, providerCalls: 1, usage: { inputTokens: 10, outputTokens: 2 }, reservedMicroUsd: 90, costMicroUsd: 51, billingBasis: 'provider-usage', processRole: 'sidecar', source: 'journal', record: { decisionId: 'd1' }, createdAtMs: 1_000 };
+    const decision = { workspaceId: f.ws.workspaceId, decisionId: 'd1', taskId: 'T1', kind: 'route', specVersion: 'spec-2', model: 'jev-1.16.0', encoderVersion: 'packet-1', calibrationVersion: 'cal-3', policyVersion: 'policy-7', state: 'applied', outcome: 'advisory', reasonCodes: ['ROUTE_ADVICE'], latencyMs: 41, providerCalls: 1, usage: { inputTokens: 10, outputTokens: 2 }, reservedMicroUsd: 90, costMicroUsd: 51, billingBasis: 'provider-usage', processRole: 'sidecar', source: 'journal', record: { decisionId: 'd1' }, createdAtMs: 1_000 };
     assert.equal(recordDecisionRow(f.ws.store, decision).ok, true);
     await runLeasedTask(f.ws, f.grant, {
       authority: f.authority,

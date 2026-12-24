@@ -75,7 +75,7 @@ test('DEC-08 replay: a realistic session log makes decisions only at triggers', 
 
 const validity = {
   workspaceId: 'w1', packetHash: `sha256:${'1'.repeat(64)}`, questionHash: `sha256:${'2'.repeat(64)}`, questionOrderHash: `sha256:${'3'.repeat(64)}`,
-  encoderId: 'jevris-conservative-v1', route: 'typesafe-sdk', model: 'jev-1.13.0', policyVersion: 'p1', calibrationVersion: null,
+  encoderId: 'jevris-conservative-v1', route: 'typesafe-sdk', model: 'jev-1.16.0', policyVersion: 'p1', calibrationVersion: null,
 };
 
 test('DEC-09: the cache hits on an identical key and misses on any single key change; security decisions are never cached', () => {

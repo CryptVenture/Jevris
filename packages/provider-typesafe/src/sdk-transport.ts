@@ -219,7 +219,7 @@ export class SdkTransport implements JevTransport {
     return new TypeSafeClient({
       apiKey: this.#apiKey,
       baseURL: this.#baseURL,
-      defaultModel: 'jev-1.13.0',
+      defaultModel: 'jev-1.16.0',
       logLevel: 'off',
       logger: discardingLogger,
       retry: NO_RETRY,

@@ -20,7 +20,7 @@ const SPEC_PATH = fileURLToPath(new URL('../../../fixtures/choice/failure-family
 function answerBytes() {
   return new TextEncoder().encode(
     JSON.stringify({
-      model: 'jev-1.13.0',
+      model: 'jev-1.16.0',
       answers: { failureFamily: { type: 'choice', choice: 'type_error', confidence: 0.4, probabilities: { type_error: 0.7, assertion: 0.1, environment: 0.1, unknown: 0.1 } } },
       usage: { input_tokens: 10, output_tokens: 2 },
     }),
@@ -183,7 +183,7 @@ const { readFileSync } = await import('node:fs');
 const spec = JSON.parse(readFileSync(process.env.SPEC_PATH, 'utf8'));
 const budget = DecisionBudget.open(process.env.BUDGET_PATH, { limitMicroUsd: 3000, lockTimeoutMs: 20000 });
 let calls = 0;
-const body = new TextEncoder().encode(JSON.stringify({ model: 'jev-1.13.0', answers: { failureFamily: { type: 'choice', choice: 'type_error', confidence: 0.4, probabilities: { type_error: 0.7, assertion: 0.1, environment: 0.1, unknown: 0.1 } } }, usage: { input_tokens: 10, output_tokens: 2 } }));
+const body = new TextEncoder().encode(JSON.stringify({ model: 'jev-1.16.0', answers: { failureFamily: { type: 'choice', choice: 'type_error', confidence: 0.4, probabilities: { type_error: 0.7, assertion: 0.1, environment: 0.1, unknown: 0.1 } } }, usage: { input_tokens: 10, output_tokens: 2 } }));
 const port = { async evaluate() { calls += 1; return { receivedAtMs: 500, body }; } };
 const results = [];
 for (let i = 0; i < 3; i += 1) {

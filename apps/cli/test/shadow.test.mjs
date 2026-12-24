@@ -42,7 +42,7 @@ function comparisonFile() {
     policyVersion: 'policyV1',
     rulesRecommendation: 'KNOWN_FAILURE',
     nativeRecommendation: 'claude-sonnet-5',
-    jevRecommendation: 'jev-1.13.0',
+    jevRecommendation: 'jev-1.16.0',
     actualModel: 'claude-sonnet-5',
     actualWorker: null,
     applied: false,
@@ -134,7 +134,7 @@ function routeFixture(extra) {
     policyVersion: 'policyV1',
     actualModel: 'claude-sonnet-5',
     rulesInput: { kind: 'known-failure', family: 'type_error' },
-    jevLabel: 'jev-1.13.0',
+    jevLabel: 'jev-1.16.0',
     setting: { provenance: 'administrator', sourceEgress: 'approved-scoped' },
     untrustedClaims: [],
     ...extra,
@@ -171,7 +171,7 @@ test('shadow records the three arms and does not change the agent', async () => 
     assert.equal(parsed.policyVersion, 'policyV1');
     assert.equal(parsed.rulesRecommendation, 'KNOWN_FAILURE');
     assert.equal(parsed.nativeRecommendation, 'claude-sonnet-5');
-    assert.equal(parsed.jevRecommendation, 'jev-1.13.0');
+    assert.equal(parsed.jevRecommendation, 'jev-1.16.0');
     assert.equal(parsed.actualModel, 'claude-sonnet-5');
     assert.equal(parsed.actualWorker, null);
     assert.equal(parsed.applied, false);

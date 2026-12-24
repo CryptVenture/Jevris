@@ -87,7 +87,7 @@ function hostPolicy(home, over = {}) {
     egress: 'deny-until-approved',
     retention: { rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },
     budget: { maxRequestBytes: 131072 },
-    pin: { model: 'jev-1.13.0', respectHumanPins: true },
+    pin: { model: 'jev-1.16.0', respectHumanPins: true },
     packPrivileges: ['advise', 'abstain', 'task-metadata', 'request-checkpoint'],
     credentialRef: HOST_SECRET_REF,
     installerEnvName: 'JEVRIS_TYPESAFE_KEY',
@@ -405,7 +405,7 @@ function calibrationArtifact(pem, over = {}) {
       decisionSpecVersion: '1',
       dataset: { id: 'ds', version: '1', contentHash: `sha256:${'1'.repeat(64)}` },
       questionHash: `sha256:${'2'.repeat(64)}`,
-      model: { modelId: 'jev-1.13.0', revisionHash: `sha256:${'3'.repeat(64)}` },
+      model: { modelId: 'jev-1.16.0', revisionHash: `sha256:${'3'.repeat(64)}` },
       encoderHash: `sha256:${'4'.repeat(64)}`,
       threshold: { metric: 'choice-probability', value: 0.7, errorBudget: 0.05 },
       permittedSlices: [{ sliceId: 'ts', calibrationSampleSize: 200, holdoutSampleSize: 200 }],
@@ -425,16 +425,16 @@ test('PAK-08: each pack binds its calibration per pack, model and encoder; the l
   const box = sandbox(t);
   const pem = generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
   const artifact = `${JSON.stringify(calibrationArtifact(pem))}\n`;
-  const binding = (over = {}) => ({ decisionSpecId: 'route.v1', modelId: 'jev-1.13.0', encoderHash: `sha256:${'4'.repeat(64)}`, artifact: 'calibration/route.json', artifactHash: `sha256:${sha(artifact)}`, ...over });
+  const binding = (over = {}) => ({ decisionSpecId: 'route.v1', modelId: 'jev-1.16.0', encoderHash: `sha256:${'4'.repeat(64)}`, artifact: 'calibration/route.json', artifactHash: `sha256:${sha(artifact)}`, ...over });
   const files = { ...FIXTURE, 'calibration/route.json': artifact };
 
   const good = manifest({ calibration: [binding()] });
   const read = await readPackDir(writePack(join(box.dir, 'good'), good, files));
   const check = checkCalibrationBindings(read.manifest, read.files);
   assert.deepEqual([check.bound.length, check.refused], [1, []]);
-  assert.equal(calibrationFor(check, { decisionSpecId: 'route.v1', modelId: 'jev-1.13.0', encoderHash: `sha256:${'4'.repeat(64)}` }).ok, true);
+  assert.equal(calibrationFor(check, { decisionSpecId: 'route.v1', modelId: 'jev-1.16.0', encoderHash: `sha256:${'4'.repeat(64)}` }).ok, true);
   assert.equal(calibrationFor(check, { decisionSpecId: 'route.v1', modelId: 'jev-1.14.0', encoderHash: `sha256:${'4'.repeat(64)}` }).reasonCode, 'CALIBRATION_MISMATCH', 'another model never reuses it');
-  assert.equal(calibrationFor(check, { decisionSpecId: 'route.v1', modelId: 'jev-1.13.0', encoderHash: `sha256:${'5'.repeat(64)}` }).reasonCode, 'CALIBRATION_MISMATCH', 'another encoder never reuses it');
+  assert.equal(calibrationFor(check, { decisionSpecId: 'route.v1', modelId: 'jev-1.16.0', encoderHash: `sha256:${'5'.repeat(64)}` }).reasonCode, 'CALIBRATION_MISMATCH', 'another encoder never reuses it');
 
   const wrongEncoder = await readPackDir(writePack(join(box.dir, 'enc'), manifest({ calibration: [binding({ encoderHash: `sha256:${'5'.repeat(64)}` })] }), files));
   assert.equal(checkCalibrationBindings(wrongEncoder.manifest, wrongEncoder.files).refused[0].reasonCode, 'CALIBRATION_MISMATCH');
@@ -510,7 +510,7 @@ test('jevris shadow --out, then jevris pack shadow --report on that file, reache
     policyVersion: 'policyV1',
     actualModel: 'claude-sonnet-5',
     rulesInput: { kind: 'known-failure', family: 'type_error' },
-    jevLabel: 'jev-1.13.0',
+    jevLabel: 'jev-1.16.0',
     setting: { provenance: 'administrator', sourceEgress: 'approved-scoped' },
     untrustedClaims: [],
   }));

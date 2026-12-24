@@ -60,7 +60,7 @@ export type SchemaFailureKind = (typeof SCHEMA_FAILURE_KINDS)[number];
 export type TiePolicy = 'flag' | 'reject';
 
 export interface ValidationPolicy {
-  /** The evaluated model pin (§2.1). Configurable; default `jev-1.13.0`. Aliases are never a pin. */
+  /** The evaluated model pin (§2.1). Configurable; default `jev-1.16.0`. Aliases are never a pin. */
   readonly pinnedModel: string;
   /** Floating-point tolerance for a distribution that is otherwise exact. */
   readonly tolerance: number;

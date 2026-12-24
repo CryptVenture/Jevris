@@ -4,6 +4,8 @@ Versions follow [semantic versioning](https://semver.org). Releases are publishe
 
 ## Unreleased
 
+- The pinned decision model is now `jev-1.16.0` (was `jev-1.13.0`), TypeSafe's first long-term-support model, after both live suites ran against it. Costs are estimated at the standard $0.042 per million input tokens, not the introductory $0.021 that ends on 31 December 2026. Configuration files that name `jev-1.13.0` still load; the engine requests the pin. Measurements quoted for `jev-1.13.0` in the documentation are of that model.
+
 ### Models (24 December 2026)
 
 - Registry snapshot `multi-2026-12-24`. Added Claude Opus 5.6, Sonnet 5.6 and Fable 5.2; GPT-6.3 Astra, GPT-6.2 Astra and Sol, and GPT-6.1 Terra; Gemini 4 Neon, Carbon and Hydrogen, and Gemini Helium; GLM-5.4 and GLM-5.3 Flash; Kimi K3.1 Pro.

@@ -149,7 +149,7 @@ test('the circuit breaker writes its file when something it records changed, not
   const key = 'typesafe:primary';
   const succeed = async () => {
     at += 1000;
-    breaker.recordSuccess(key, 'jev-1.13.0');
+    breaker.recordSuccess(key, 'jev-1.16.0');
     return breaker.persist();
   };
   assert.equal(await countFsyncs(succeed), 1, 'the first success records the model: one write');

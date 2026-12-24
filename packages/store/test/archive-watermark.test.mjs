@@ -34,7 +34,7 @@ function entry(id, atMs) {
     ],
     draft: { specVersion: 'spec-2', packetHash: HASH, workspaceId: 'wAbc', taskId: null },
     record: {
-      schemaVersion: '1.0', decisionId: id, specId: 'route', specVersion: 'spec-2', modelResolved: 'jev-1.13.0', mode: 'advisory', evidenceRevision: 'rev1',
+      schemaVersion: '1.0', decisionId: id, specId: 'route', specVersion: 'spec-2', modelResolved: 'jev-1.16.0', mode: 'advisory', evidenceRevision: 'rev1',
       outcome: 'refused', reasonCodes: ['BUDGET'], usage: null, billingBasis: 'provider-usage', calibration: { id: 'cal', version: 'cal-3' }, policyVersion: 'policy-7',
       durationMs: 38, providerCalls: 1, cost: { reservedMicroUsd: 90, actualMicroUsd: null }, workspaceId: 'wAbc',
     },

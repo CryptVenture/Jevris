@@ -23,7 +23,7 @@ function openHost() {
 
 function decision(store, id, createdAtMs, workspaceId = 'wAbc') {
   const row = {
-    workspaceId, decisionId: id, taskId: null, kind: 'route', specVersion: 'spec-2', model: 'jev-1.13.0', encoderVersion: 'packet-1',
+    workspaceId, decisionId: id, taskId: null, kind: 'route', specVersion: 'spec-2', model: 'jev-1.16.0', encoderVersion: 'packet-1',
     calibrationVersion: 'cal-3', policyVersion: 'policy-7', state: 'applied', outcome: 'advisory', reasonCodes: [`CODE_${String(createdAtMs)}`],
     latencyMs: 41, providerCalls: 1, usage: null, reservedMicroUsd: 0, costMicroUsd: null, billingBasis: 'provider-usage', processRole: 'sidecar',
     source: 'journal', record: { decisionId: id, note: 'x'.repeat(2000) }, createdAtMs,
@@ -37,7 +37,7 @@ test('the newest decisions come first, at most the limit, past a thousand rows i
   decision(store, 'other', 20_000, 'wOther');
   const recent = s.recentDecisionSummaries(store, { workspaceId: 'wAbc', sinceMs: 0, limit: 5 });
   assert.deepEqual(recent.map((r) => r.decisionId), ['d1200', 'd1199', 'd1198', 'd1197', 'd1196']);
-  assert.deepEqual(recent[0], { decisionId: 'd1200', outcome: 'advisory', reasonCodes: ['CODE_11200'], model: 'jev-1.13.0', createdAtMs: 11_200 });
+  assert.deepEqual(recent[0], { decisionId: 'd1200', outcome: 'advisory', reasonCodes: ['CODE_11200'], model: 'jev-1.16.0', createdAtMs: 11_200 });
   assert.equal('record' in recent[0], false, 'no record column');
   assert.deepEqual(s.recentDecisionSummaries(store, { sinceMs: 0, limit: 1 }).map((r) => r.decisionId), ['other'], 'the host reads every workspace');
   assert.deepEqual(s.recentDecisionSummaries(store, { workspaceId: 'wAbc', sinceMs: 11_199 }).map((r) => r.decisionId), ['d1200', 'd1199']);
@@ -51,7 +51,7 @@ test('decisionTally sums the day like decisionCounters, and counts only rows aft
   const store = openHost();
   const add = (id, createdAtMs, outcome, providerCalls, costMicroUsd) => {
     const row = {
-      workspaceId: 'wAbc', decisionId: id, taskId: null, kind: 'route', specVersion: 'spec-2', model: 'jev-1.13.0', encoderVersion: 'packet-1',
+      workspaceId: 'wAbc', decisionId: id, taskId: null, kind: 'route', specVersion: 'spec-2', model: 'jev-1.16.0', encoderVersion: 'packet-1',
       calibrationVersion: 'cal-3', policyVersion: 'policy-7', state: 'applied', outcome, reasonCodes: ['TALLY'], latencyMs: 5, providerCalls, usage: null,
       reservedMicroUsd: 0, costMicroUsd, billingBasis: 'provider-usage', processRole: 'sidecar', source: 'journal', record: { decisionId: id }, createdAtMs,
     };

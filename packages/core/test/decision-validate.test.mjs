@@ -16,7 +16,7 @@ const QUESTIONS = {
 
 function body(overrides = {}) {
   const base = {
-    model: 'jev-1.13.0',
+    model: 'jev-1.16.0',
     answers: {
       family: { type: 'choice', choice: 'type_error', probabilities: { type_error: 0.7, assertion: 0.2, unknown: 0.1 }, confidence: 0.7 },
       reach: { type: 'score', score: 0.2 * 1 + 0.1 * 2, probabilities: { 0: 0.7, 1: 0.2, 2: 0.1 }, legend: { 0: 'Docs only.', 1: 'Local change.', 2: 'Public interface.' }, confidence: 0.7 },
@@ -31,7 +31,7 @@ const enc = (value) => new TextEncoder().encode(typeof value === 'string' ? valu
 test('PRV-01: Choice, Score and Noul validate together with usage and the resolved model', () => {
   const result = validateJevResponse(enc(body()), QUESTIONS);
   assert.equal(result.ok, true);
-  assert.equal(result.model, 'jev-1.13.0');
+  assert.equal(result.model, 'jev-1.16.0');
   assert.deepEqual(result.usage, { inputTokens: 412, outputTokens: 39 });
   assert.equal(result.answers.family.choice, 'type_error');
   assert.equal(result.answers.family.providerConfidence, 0.7);
@@ -44,11 +44,11 @@ test('PRV-01: Choice, Score and Noul validate together with usage and the resolv
 test('PRV-01: up to 12 questions are accepted and a 13th is refused before sending', () => {
   const twelve = {};
   for (let i = 0; i < 12; i += 1) twelve[`q${i}`] = { type: 'noul', instructions: `Is item ${i} present?` };
-  assert.equal(validateJevRequest({ model: 'jev-1.13.0', state: 'fixture', questions: twelve }).ok, true);
+  assert.equal(validateJevRequest({ model: 'jev-1.16.0', state: 'fixture', questions: twelve }).ok, true);
   const thirteen = { ...twelve, q12: { type: 'noul', instructions: 'Is item 12 present?' } };
-  assert.equal(validateJevRequest({ model: 'jev-1.13.0', state: 'fixture', questions: thirteen }).ok, false);
+  assert.equal(validateJevRequest({ model: 'jev-1.16.0', state: 'fixture', questions: thirteen }).ok, false);
   const longCriterion = { c: { type: 'choice', instructions: 'Pick one.', criteria: { a: 'x'.repeat(2049), unknown: 'none' } } };
-  assert.equal(validateJevRequest({ model: 'jev-1.13.0', state: 'fixture', questions: longCriterion }).ok, false);
+  assert.equal(validateJevRequest({ model: 'jev-1.16.0', state: 'fixture', questions: longCriterion }).ok, false);
 });
 
 test('PRV-02: a deviation inside the tolerance is normalized and the original values are kept', () => {
@@ -104,8 +104,8 @@ test('PRV-02: ties follow the declared policy', () => {
   assert.equal(rejected.failure, 'tie');
 });
 
-test('PRV-02: the model pin is configurable, defaults to jev-1.13.0 and never accepts an alias', () => {
-  assert.equal(DEFAULT_VALIDATION_POLICY.pinnedModel, 'jev-1.13.0');
+test('PRV-02: the model pin is configurable, defaults to jev-1.16.0 and never accepts an alias', () => {
+  assert.equal(DEFAULT_VALIDATION_POLICY.pinnedModel, 'jev-1.16.0');
   const newer = body({ model: 'jev-1.14.0' });
   assert.equal(validateJevResponse(enc(newer), QUESTIONS).failure, 'model-mismatch');
   assert.equal(validateJevResponse(enc(newer), QUESTIONS, validationPolicy({ pinnedModel: 'jev-1.14.0' })).ok, true);
@@ -157,12 +157,12 @@ test('QA-04: hostile bodies are refused with a redacted failure and never throw'
   const cases = [
     ['malformed UTF-8', new Uint8Array([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]), 'not-utf8'],
     ['truncated JSON', enc(JSON.stringify(body()).slice(0, 40)), 'not-json'],
-    ['NaN literal', enc(`{"model":"jev-1.13.0","answers":{"missing":{"type":"noul","noul":NaN}},"usage":{"input_tokens":1,"output_tokens":0},"x":"${CANARY}"}`), 'not-json'],
-    ['__proto__ key', enc(`{"__proto__":{"polluted":true},"model":"jev-1.13.0","note":"${CANARY}"}`), 'forbidden-key'],
-    ['constructor key', enc(`{"model":"jev-1.13.0","answers":{"constructor":{"type":"noul","noul":0.1}},"usage":{"input_tokens":1,"output_tokens":0}}`), 'forbidden-key'],
+    ['NaN literal', enc(`{"model":"jev-1.16.0","answers":{"missing":{"type":"noul","noul":NaN}},"usage":{"input_tokens":1,"output_tokens":0},"x":"${CANARY}"}`), 'not-json'],
+    ['__proto__ key', enc(`{"__proto__":{"polluted":true},"model":"jev-1.16.0","note":"${CANARY}"}`), 'forbidden-key'],
+    ['constructor key', enc(`{"model":"jev-1.16.0","answers":{"constructor":{"type":"noul","noul":0.1}},"usage":{"input_tokens":1,"output_tokens":0}}`), 'forbidden-key'],
     ['oversize', enc(`{"pad":"${'x'.repeat(DEFAULT_VALIDATION_POLICY.maxResponseBytes)}"}`), 'too-large'],
     ['negative probability', enc({ ...body(), answers: { ...body().answers, missing: { type: 'noul', noul: -0.1 } } }), 'probability-range'],
-    ['lone surrogate model', enc(`{"model":"jev-1.13.0\\ud800","answers":{},"usage":{"input_tokens":1,"output_tokens":0}}`), 'model-mismatch'],
+    ['lone surrogate model', enc(`{"model":"jev-1.16.0\\ud800","answers":{},"usage":{"input_tokens":1,"output_tokens":0}}`), 'model-mismatch'],
     ['not an object', enc(`["${CANARY}"]`), 'not-object'],
     ['usage negative', enc({ ...body(), usage: { input_tokens: -1, output_tokens: 0 } }), 'usage-invalid'],
     ['usage fractional', enc({ ...body(), usage: { input_tokens: 1.5, output_tokens: 0 } }), 'usage-invalid'],

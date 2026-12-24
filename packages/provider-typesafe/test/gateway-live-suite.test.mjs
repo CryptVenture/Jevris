@@ -45,12 +45,12 @@ test('PRV-09: Vercel Noul `probability` normalizes to the native meaning; a flat
 test('PRV-09: a gateway keeps the resolved model, and without a visible model the answer is advisory-only', async () => {
   const native = await nativeAnswers();
   const usage = { input_tokens: 300, output_tokens: 39 };
-  const visible = createGatewayTransport('netlify', async () => ({ status: 200, model: 'jev-1.13.0', answers: native, usage }), { enabled: true });
+  const visible = createGatewayTransport('netlify', async () => ({ status: 200, model: 'jev-1.16.0', answers: native, usage }), { enabled: true });
   const hidden = createGatewayTransport('cloudflare', async () => ({ status: 200, model: null, answers: native, usage: null }), { enabled: true });
   const a = await new core.JevClient({ transport: visible }).ask({ request: CONFORMANCE_REQUEST, lane: 'interactive', deadline: createDeadline(2000) });
   assert.equal(a.ok, true);
   assert.equal(a.automation, true);
-  assert.equal(a.model, 'jev-1.13.0');
+  assert.equal(a.model, 'jev-1.16.0');
   assert.equal(a.route, 'gateway-netlify');
   assert.deepEqual(a.usage, { inputTokens: 300, outputTokens: 39 });
   const b = await new core.JevClient({ transport: hidden }).ask({ request: CONFORMANCE_REQUEST, lane: 'interactive', deadline: createDeadline(2000) });
@@ -58,7 +58,7 @@ test('PRV-09: a gateway keeps the resolved model, and without a visible model th
   assert.equal(b.automation, false, 'advisory-only');
   assert.equal(b.usage, null, 'unknown usage stays unknown');
   const truncated = { ...native, taskFamily: { ...native.taskFamily, probabilities: { documentation: 0.5 } } };
-  const lossy = createGatewayTransport('vercel', async () => ({ status: 200, model: 'jev-1.13.0', answers: truncated, usage }), { enabled: true });
+  const lossy = createGatewayTransport('vercel', async () => ({ status: 200, model: 'jev-1.16.0', answers: truncated, usage }), { enabled: true });
   const c = await new core.JevClient({ transport: lossy }).ask({ request: CONFORMANCE_REQUEST, lane: 'interactive', deadline: createDeadline(2000) });
   assert.equal(c.ok, false, 'a truncated distribution is refused, never repaired');
   const err = createGatewayTransport('vercel', async () => ({ status: 429, model: null, answers: null, usage: null, retryAfterMs: 1500 }), { enabled: true });

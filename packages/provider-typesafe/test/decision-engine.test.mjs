@@ -65,7 +65,7 @@ test('DEC-04/06/07: a decision runs the state machine, persists usage and model,
   const outcome = await decide(request(), e);
   assert.equal(outcome.abstained, false, JSON.stringify(outcome));
   assert.equal(contracts.DecisionResultContract.validate(outcome.result).ok, true);
-  assert.equal(outcome.result.resolvedModelId, 'jev-1.13.0');
+  assert.equal(outcome.result.resolvedModelId, 'jev-1.16.0');
   assert.deepEqual(Object.keys(outcome.result.answers).sort(), ['changeRisk', 'compatibilityEvidenceMissing', 'taskFamily']);
   assert.equal(outcome.result.empiricalSuccessEstimate, null, 'no invented success probability');
   assert.equal(port.calls, 1);
@@ -75,7 +75,7 @@ test('DEC-04/06/07: a decision runs the state machine, persists usage and model,
   assert.equal(contracts.DecisionRecordContract.validate(record).ok, true);
   assert.equal(record.outcome, 'advisory');
   assert.equal(record.appliedAction, null);
-  assert.equal(record.modelResolved, 'jev-1.13.0');
+  assert.equal(record.modelResolved, 'jev-1.16.0');
   assert.ok(record.usage.inputTokens > 0, 'usage persisted (DEC-06)');
   assert.equal(record.billingBasis, 'provider-reported-usage');
   assert.equal(record.providerCalls, 1);
@@ -124,7 +124,7 @@ test('DEC-09: an identical packet under identical policy is served from the cach
   assert.ok(record.reasonCodes.includes('CACHE_HIT'));
   assert.equal(record.billingBasis, 'no-provider-call');
   assert.equal(record.providerCalls, 0);
-  assert.equal(record.modelResolved, 'jev-1.13.0');
+  assert.equal(record.modelResolved, 'jev-1.16.0');
   const changed = request();
   changed.packet = { ...changed.packet, facts: { ...changed.packet.facts, migrationPresent: true } };
   await decide(changed, e);

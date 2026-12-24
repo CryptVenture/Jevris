@@ -15,7 +15,7 @@ import { CASES, FILES, KNOWN_DEFECTS, KNOWN_LEAKS, OWNED_CASES, preparePart, wra
 // consult which carries workspace or caller text waits for source egress approval, and that with
 // egress denied no request carries a marker the case put in free text.
 
-const MODEL = 'jev-1.13.0';
+const MODEL = 'jev-1.16.0';
 const OPTION_KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 
 /** The question type each capability asks (the catalogue's primitive). */

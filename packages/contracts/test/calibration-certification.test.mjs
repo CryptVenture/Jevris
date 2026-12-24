@@ -72,7 +72,7 @@ test('calibration refinements: slices, interval, threshold range and review orde
   assert.equal(c.CalibrationArtifactContract.validate({ ...v(), threshold: { metric: 'score', value: 2, errorBudget: 0.1 } }).ok, true);
   assert.deepEqual(codes(c.CalibrationArtifactContract.validate({ ...v(), reviewer: { id: 'r', reviewedAt: F.T1 } })), ['REVIEW_AFTER_ISSUE']);
   assert.equal(c.CalibrationArtifactContract.validate({ ...v(), releaseState: 'approved' }).ok, false);
-  assert.equal(c.CalibrationArtifactContract.validate({ ...v(), model: { modelId: 'jev-1.13.0', revisionHash: 'latest' } }).ok, false);
+  assert.equal(c.CalibrationArtifactContract.validate({ ...v(), model: { modelId: 'jev-1.16.0', revisionHash: 'latest' } }).ok, false);
   assert.equal(c.CalibrationArtifactContract.validate({ ...v(), uncertaintyInterval: { ...v().uncertaintyInterval, confidenceLevel: 1 } }).ok, false);
 });
 
@@ -154,7 +154,7 @@ test('calibrationApplies disables automation on any mismatch, draft, expiry or s
     decisionSpecId: 'task-profile',
     decisionSpecVersion: 'v1',
     questionHash: F.H2,
-    modelId: 'jev-1.13.0',
+    modelId: 'jev-1.16.0',
     modelRevisionHash: F.H1,
     encoderHash: F.H2,
     sliceId: 'ts-small-edit',

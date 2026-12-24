@@ -43,7 +43,7 @@ test('nodeFetch sends a POST with its headers and body and returns the status, h
     res.writeHead(200, { 'content-type': 'application/json', 'x-typesafe-request-id': 'req_1' });
     res.end('{"ok":true}');
   });
-  const payload = JSON.stringify({ model: 'jev-1.13.0', note: 'café' });
+  const payload = JSON.stringify({ model: 'jev-1.16.0', note: 'café' });
   const response = await nodeFetch(`${url}/v1/systemone`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}` }, body: payload });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-typesafe-request-id'), 'req_1');
@@ -124,7 +124,7 @@ test('a refused connection and a non-http URL are a TypeError "fetch failed", as
 });
 
 test('the SDK transport sends over nodeFetch by default and never touches the global fetch', async (t) => {
-  const body = { model: 'jev-1.13.0', answers: { probe: { type: 'noul', noul: 0.96 } }, usage: { input_tokens: 294, output_tokens: 20 } };
+  const body = { model: 'jev-1.16.0', answers: { probe: { type: 'noul', noul: 0.96 } }, usage: { input_tokens: 294, output_tokens: 20 } };
   const waiting = [];
   const { url, state } = await serve(t, (_req, res, s) => {
     waiting.push(res);
@@ -145,7 +145,7 @@ test('the SDK transport sends over nodeFetch by default and never touches the gl
     globalThis.fetch = original;
   });
   const transport = createSdkTransport({ apiKey: KEY, baseURL: url });
-  const request = { model: 'jev-1.13.0', state: { note: 'Non-sensitive probe.' }, questions: { probe: { type: 'noul', instructions: 'Is it a probe?' } } };
+  const request = { model: 'jev-1.16.0', state: { note: 'Non-sensitive probe.' }, questions: { probe: { type: 'noul', instructions: 'Is it a probe?' } } };
   const results = await Promise.all([1, 2, 3].map(() => transport.call(request, { timeoutMs: 25_000 })));
   assert.deepEqual(results.map((r) => r.ok), [true, true, true]);
   assert.equal(state.peak, 3, `the transport kept ${state.peak} requests open at once`);

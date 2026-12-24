@@ -23,7 +23,7 @@ function userConfig({ mode, assist, maxRepairAttempts }) {
   return {
     schemaVersion: '1.0',
     mode,
-    provider: { kind: 'typesafe-direct', model: 'jev-1.13.0', credentialRef: 'host-secret:typesafe-primary' },
+    provider: { kind: 'typesafe-direct', model: 'jev-1.16.0', credentialRef: 'host-secret:typesafe-primary' },
     decisions: { hotPathDeadlineMs: 900, backgroundDeadlineMs: 5000, maxRequestBytes: 131072, maxQuestions: 12, allowUncalibratedActuation: false },
     privacy: { sourceEgress: 'deny-until-approved', remoteTelemetry: 'off', rawArtifactRetentionDays: 7, decisionRetentionDays: 30 },
     routing: { mainSession: 'advice-only', managedWorkers: 'observe', respectHumanPins: true, calibrationArtifact: null },

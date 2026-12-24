@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-export const PINNED_MODEL = 'jev-1.13.0';
+export const PINNED_MODEL = 'jev-1.16.0';
 export const MAX_REQUEST_BYTES = 131_072;
 export const MAX_RESPONSE_BYTES = 1_048_576;
 /** 1e-6 is not certified provider precision. */

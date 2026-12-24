@@ -118,7 +118,7 @@ test('PRV-08: a model change after an outage keeps automation off until an admin
   let now = 0;
   const breaker = await CircuitBreaker.load(null, { threshold: 1, cooldownMs: 1, restoreAfter: 1, now: () => now });
   const key = 'typesafe:primary';
-  breaker.recordSuccess(key, 'jev-1.13.0');
+  breaker.recordSuccess(key, 'jev-1.16.0');
   breaker.recordFailure(key, 'overloaded', null);
   now = 5;
   assert.equal(breaker.admit(key, { observation: false, fingerprint: null, probe: true }).probeOnly, true);

@@ -329,7 +329,7 @@ export function priceOf(registry: CostRegistryFile, modelId: string): PriceRow |
 }
 
 /** §19.1: cost of `evaluations` Jev calls of `tokens` input tokens, and input-price ratios. */
-export function section191(registry: CostRegistryFile, jevModel = 'jev-1.13.0'): { readonly hundredEvaluationsUsd: number; readonly thousandEvaluationsUsd: number; readonly ratios: Readonly<Record<string, number>> } | null {
+export function section191(registry: CostRegistryFile, jevModel = 'jev-1.16.0'): { readonly hundredEvaluationsUsd: number; readonly thousandEvaluationsUsd: number; readonly ratios: Readonly<Record<string, number>> } | null {
   const jev = priceOf(registry, jevModel);
   if (jev === null) return null;
   // Rounded to the micro-dollar: tokens x USD per million tokens / 1e6.
