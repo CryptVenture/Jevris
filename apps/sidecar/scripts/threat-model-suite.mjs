@@ -11,7 +11,8 @@
  * passed. `pipe-squat` is the Windows named-pipe case and is not applicable elsewhere; every
  * other case must run on every OS. `cross-user-ipc` runs the opt-in
  * apps/sidecar/test/opt-in/cross-user.test.mjs, which needs a second local user named in
- * JEVRIS_TEST_OTHER_USER (CI's Linux and macOS cells create one); where none is available the
+ * JEVRIS_TEST_OTHER_USER (on Windows with its password in JEVRIS_TEST_OTHER_PASSWORD; CI's
+ * pack-smoke cells create one on each OS); where none is available the
  * case fails, it is never reported as passed. Nothing here signs, uploads or reads a secret.
  */
 import { spawnSync } from 'node:child_process';

@@ -219,8 +219,8 @@ jobs:
       - name: Installed pack smoke (full, npx, operations drills)
         run: node scripts/pack-smoke.mjs --full --npx --evidence release-evidence/installed-e2e-${{ matrix.os }}.json --drills-evidence release-evidence/operations-drills-${{ matrix.os }}.json --report pack-smoke-${{ matrix.os }}.json
       # GOV-14: the threat-model suite writes its release record on each OS; the gates job reads
-      # it with the smoke evidence. cross-user-ipc needs a second local user, which the Linux and
-      # macOS runners can create (Windows needs a second SID, an external run). The suite exits 1
+      # it with the smoke evidence. cross-user-ipc needs a second local user, which each runner
+      # creates (the Windows one is temporary, non-administrator and removed again). The suite exits 1
       # while a case fails, so the step continues and the record, not the step, carries the result.
       - name: Second local user for the threat model (Linux)
         if: runner.os == 'Linux'
@@ -229,10 +229,36 @@ jobs:
         if: runner.os == 'macOS'
         run: sudo sysadminctl -addUser jevris-other -password "$(openssl rand -hex 12)"
       - name: Threat-model suite record (GOV-14)
+        if: runner.os != 'Windows'
         continue-on-error: true
         env:
-          JEVRIS_TEST_OTHER_USER: ${{ runner.os != 'Windows' && 'jevris-other' || '' }}
+          JEVRIS_TEST_OTHER_USER: jevris-other
         run: node apps/sidecar/scripts/threat-model-suite.mjs --out release-evidence/threat-model-${{ matrix.os }}.json
+      # IPC-07: the password is random, masked, held only in this step's environment (never argv,
+      # never GITHUB_ENV), and the account joins Users only. It is removed here and again below.
+      - name: Threat-model suite record with a second local account (GOV-14, Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $bytes = [byte[]]::new(24)
+          [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+          $password = 'aA1!' + [Convert]::ToBase64String($bytes)
+          Write-Output "::add-mask::$password"
+          try {
+            New-LocalUser -Name 'jevris-other' -Password (ConvertTo-SecureString $password -AsPlainText -Force) -AccountNeverExpires | Out-Null
+            Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'jevris-other'
+            $env:JEVRIS_TEST_OTHER_USER = 'jevris-other'
+            $env:JEVRIS_TEST_OTHER_PASSWORD = $password
+            node apps/sidecar/scripts/threat-model-suite.mjs --out release-evidence/threat-model-${{ matrix.os }}.json
+          } finally {
+            Remove-LocalUser -Name 'jevris-other' -ErrorAction SilentlyContinue
+          }
+      - name: Remove the second local account (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-LocalUser -Name 'jevris-other' -ErrorAction SilentlyContinue) { Remove-LocalUser -Name 'jevris-other' }
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
