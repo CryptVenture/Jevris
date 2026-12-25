@@ -7,10 +7,14 @@ Windows. Every command below is in `jevris help`.
 or later, renders the plugin as a default `{ id, setup, server }` export. Run `jevris install`
 again after upgrading from 1.x. On 2.x, `jevris certify --harness opencode` starts a private
 `opencode serve` in a throwaway profile (never your background service; no model call) and can
-certify `plugin.install`, `mcp.tools`, `skills.discovery` and `hooks.observe`. Every other
-feature is `unsupported` with `HARNESS_MAJOR_UNSUPPORTED`: context lines, subagent and session
-routing, model listing, owned workers and access-limit detection are not ported to 2.x. A 2.x
-prompt names no model, so the plugin routes nothing there, and 2.x has no hook for commands.
+certify `plugin.install`, `mcp.tools`, `skills.discovery`, `hooks.observe`, `hooks.context` and
+`session.route`; the last two run real turns against a loopback stub provider. On 2.x a route is
+applied at `experimental.model.resolve`, only to a model of the same provider as the session's.
+The other features are `unsupported`, each with its reason: subagent routing
+(`SUBAGENT_ROUTE_NOT_PORTED`), owned workers (`WORKER_NOT_PORTED`), serving-host listing and
+routes (`HOST_LISTING_NOT_PORTED`, `ROUTE_HOST_SAME_PROVIDER_ONLY`), access-limit detection
+(`ACCESS_NOT_PORTED`), and model listing while `opencode models` writes its database
+(`LISTING_SIDE_EFFECT`). 2.x has no hook for commands.
 
 ## Install
 

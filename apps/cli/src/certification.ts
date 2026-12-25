@@ -47,7 +47,7 @@ import { probeHarnessVersion, recordVersion, versionBound, type CompatibilityRul
 import { parseHarnessManifest } from './harness-manifest.js';
 import { finishReverify, isReverifyMarker, reverifyDir } from './reverify.js';
 import { workerLimitations, workerRouteCheck } from './worker-certify.js';
-import { accessDetectCaseIds, ACCESS_SESSION_CASES, runStubCases, stubCaseLines, type AccessCaseHarness, type StubCaseContext, type StubCaseResult, type StubTraceEntry } from './stub-cases.js';
+import { accessDetectCaseIds, ACCESS_SESSION_CASES, runDefinitionStubCases, runStubCases, stubCaseLines, type AccessCaseHarness, type StubCaseContext, type StubCaseResult, type StubTraceEntry } from './stub-cases.js';
 import { readRuntimeManifest, runtimeEntry, type RuntimeManifest } from './runtime-install.js';
 import { USAGE_READ_CASE_ID } from './usage-read-case.js';
 import { ACCESS_USAGE_ISOLATION_UNAVAILABLE } from '@jevris/contracts';
@@ -746,7 +746,7 @@ export async function serveDefinitionProfile(ctx: LiveContext): Promise<ServedCh
 }
 
 /** The manifest's features for a newer major: the ported checks, the rest unsupported. */
-async function definitionFeatures(ctx: LiveContext, root: string, version: string, served: ServedChecks): Promise<FeatureCheck[]> {
+async function definitionFeatures(ctx: LiveContext, root: string, version: string, served: ServedChecks, cases: readonly StubCaseResult[], listing: readonly FeatureCheck[]): Promise<FeatureCheck[]> {
   const manifest = parseHarnessManifest(await readFile(join(root, 'plugins', ctx.harness, 'harness.json'), 'utf8'), ctx.harness).manifest;
   const expected = SKILL_NAMES.map((name) => `jevris-${name}`);
   const missing = expected.filter((name) => served.skills.filter((id) => id === name).length !== 1);
@@ -759,9 +759,25 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
     feature('skills.discovery', skillsOk, 'SKILLS_NOT_DISCOVERED', skillsOk ? `all ${expected.length} jevris-* skills` : `missing ${missing.join(', ')}; unprefixed ${unprefixed.join(', ')}`),
     feature('hooks.observe', served.observed && hookSmoke, 'HOOK_NOT_LOADED', served.observed ? 'a live session event reached the hooks' : 'no live event reached the hooks'),
   ];
-  const detail = `${ctx.harness} ${version}: this check is not ported to major ${Number.parseInt(version, 10)}`;
-  return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => ported.find((item) => item.featureId === id) ?? feature(id, false, 'HARNESS_MAJOR_UNSUPPORTED', detail));
+  const context = served.observed && hookSmoke && cases.some((item) => item.id === 'opencode.system-transform' && item.passed);
+  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...sessionRouteChecks(ctx.harness, ported, cases), ...listing];
+  const major = Number.parseInt(version, 10);
+  const unported = (id: CertificationFeature): FeatureCheck => {
+    const [reason, why] = NOT_PORTED[id] ?? ['HARNESS_MAJOR_UNSUPPORTED', 'this check is not ported'];
+    return feature(id, false, reason, `${ctx.harness} ${version} (major ${major}): ${why}`);
+  };
+  return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => checked.find((item) => item.featureId === id) ?? unported(id));
 }
+
+/** Why each remaining feature is unsupported on OpenCode 2. */
+const NOT_PORTED: Partial<Readonly<Record<CertificationFeature, readonly [string, string]>>> = {
+  'hooks.route': ['SUBAGENT_ROUTE_NOT_PORTED', "a child session's link to its parent's task call is not proven on this major"],
+  'worker.route': ['WORKER_NOT_PORTED', 'the owned worker passes 1.x run flags'],
+  'models.list-hosts': ['HOST_LISTING_NOT_PORTED', 'the serving-host listing case is written for 1.x config'],
+  'route.host': ['ROUTE_HOST_SAME_PROVIDER_ONLY', 'experimental.model.resolve rejects a model of another provider'],
+  'access.detect': ['ACCESS_NOT_PORTED', 'the access-limit cases are written for 1.x events'],
+  'access.session': ['ACCESS_NOT_PORTED', 'the access-limit cases are written for 1.x events'],
+};
 
 /**
  * The feature list a certify run records: the live checks, the hook features they allow, any
@@ -883,7 +899,7 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const workerFeature = feature('worker.route', worker.passed, worker.reasonCode, worker.detail);
     // models.list (DOMAINS 3f090fa): the harness's own listing in the temp profile, with the
     // profile snapshotted around it; a session, history or config write, or a self-update, fails it.
-    const listing = unported ? null : await modelListCheck({ harness: options.harness, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
+    const listing = await modelListCheck({ harness: options.harness, version: harnessVersion, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
     const listingFeature = listing === null ? [] : [feature('models.list', listing.passed, listing.reasonCode ?? 'LISTING_FAILED', listing.detail)];
     const runtime = install.runtime?.dir ?? null;
     const hook = runtime === null ? null : runtimeEntry(runtime, manifest, 'hook');
@@ -891,9 +907,9 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     // profile as install left it. Reported in certify's output and JSON, and each case's reason
     // code goes to the conformance evidence (stubCaseEvidence). Several gate features: Codex's
     // hooks.route needs its K2 case, for example.
-    const stubCases = unported || options.stubCases === false ? [] : await (options.stubCases ?? runStubCases)({ harness: options.harness, cli, env, profile, hookEntry: hook });
+    const stubCases = options.stubCases === false ? [] : await (options.stubCases ?? (unported ? runDefinitionStubCases : runStubCases))({ harness: options.harness, cli, env, profile, hookEntry: hook });
     const features = unported
-      ? await definitionFeatures(liveContext, options.root, harnessVersion, await (options.serveDefinitions ?? serveDefinitionProfile)(liveContext))
+      ? await definitionFeatures(liveContext, options.root, harnessVersion, await (options.serveDefinitions ?? serveDefinitionProfile)(liveContext), stubCases, listingFeature)
       : recordFeatures({ harness: options.harness, live, extra: [workerFeature, ...listingFeature], stubCases, policies });
     const launched = hook === null ? new Map() : await launcherCases({ harness: options.harness, node: process.execPath, hook, home: profile });
     const cases = mergeCases(adapterCases(options.harness), launched);

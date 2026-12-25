@@ -273,7 +273,9 @@ async function listingSettingsFile(): Promise<{ readonly file: string; readonly 
 }
 
 /** The listing's own argv (after any command prefix). */
-export function listingArgv(harness: GlobalHarness): readonly string[] | null {
+export function listingArgv(harness: GlobalHarness, version?: string): readonly string[] | null {
+  // OpenCode 2 starts a lasting background service for `models` unless told to stand alone.
+  if (harness === 'opencode' && version !== undefined && Number.parseInt(version, 10) >= 2) return ['models', '--standalone'];
   switch (harness) {
     case 'codex':
       return ['-c', 'check_for_update_on_startup=false', 'app-server'];
@@ -305,6 +307,8 @@ export function parseClaudeInitialize(response: unknown): readonly string[] | nu
 }
 
 export interface RawListingInput {
+  /** The installed harness version, when known: it picks the listing's argv. */
+  readonly version?: string;
   readonly harness: GlobalHarness;
   readonly command?: ListingCommand;
   readonly env: Env;
@@ -360,7 +364,7 @@ function bound(
 
 async function lineListing(input: RawListingInput, parse: (stdout: string) => { readonly models: readonly string[]; readonly spellings?: readonly ListedSpelling[] } | null): Promise<RawListing> {
   const { file, prefix } = commandOf(input.harness, input.command);
-  const argv = listingArgv(input.harness) ?? [];
+  const argv = listingArgv(input.harness, input.version) ?? [];
   let bytes = 0;
   let text = '';
   let over = false;
@@ -740,7 +744,7 @@ export async function listOfferedModels(input: ListOfferedModelsInput): Promise<
   await mkdir(cwd, { recursive: true }).catch(() => undefined);
   const registry = (await loadModelRegistry({ home: input.home }).catch(() => null)) ?? BUNDLED_MODEL_REGISTRY;
   const usageRead = harness === 'codex' && (await codexUsageSignIn(env, input.codexLogin ?? (() => detectHarnessAuth('codex', env)))) !== null;
-  const listed = await runModelListing({ harness, env, cwd, timeoutMs, registry, usageRead, ...(input.command === undefined ? {} : { command: input.command }), ...(input.signal === undefined ? {} : { signal: input.signal }) });
+  const listed = await runModelListing({ harness, version: probed.version, env, cwd, timeoutMs, registry, usageRead, ...(input.command === undefined ? {} : { command: input.command }), ...(input.signal === undefined ? {} : { signal: input.signal }) });
   if (!listed.ok) return listed;
   const usage = usageRead && listed.usage !== undefined ? await applyUsageRead(input.home, listed.usage, nowMs, usageReadCertified(load, probed.version, nowMs, input.platform)) : null;
   return { ok: true, version: probed.version, models: listed.models, ...(listed.spellings === undefined ? {} : { spellings: listed.spellings }), ...(usage === null ? {} : { usage }) };
@@ -1020,13 +1024,14 @@ export async function checkpointProfileDatabases(profile: string, snapshot: Tree
  */
 export async function modelListCheck(input: {
   readonly harness: GlobalHarness;
+  readonly version?: string;
   readonly env: Env;
   readonly profile: string;
   readonly run?: (input: RawListingInput) => Promise<RawListing>;
 }): Promise<ModelListCheck | null> {
   if (!LISTING_HARNESSES.includes(input.harness)) return null;
   const run = input.run ?? runModelListing;
-  const listingInput: RawListingInput = { harness: input.harness, env: input.env, cwd: input.profile };
+  const listingInput: RawListingInput = { harness: input.harness, env: input.env, cwd: input.profile, ...(input.version === undefined ? {} : { version: input.version }) };
   const start = await snapshotTree(input.profile);
   const warm = await run(listingInput);
   // The warm-up may leave SQLite write-ahead frames (a killed process never checkpoints); fold them
@@ -1037,7 +1042,7 @@ export async function modelListCheck(input: {
   const listed = await run(listingInput);
   const after = await snapshotTree(input.profile);
   const touched = touchedPaths(before, after);
-  const command = `${LAUNCHER[input.harness]} ${(listingArgv(input.harness) ?? []).join(' ')}`;
+  const command = `${LAUNCHER[input.harness]} ${(listingArgv(input.harness, input.version) ?? []).join(' ')}`;
   if ([start, before, after].some(snapshotTruncated)) return { passed: false, reasonCode: 'LISTING_SNAPSHOT_TRUNCATED', detail: `${command}: the profile has ${SNAPSHOT_CAP} or more entries, so a write could go unseen`, touched };
   const sizeAfter = (path: string): number | null => {
     const stamp = after.get(path);

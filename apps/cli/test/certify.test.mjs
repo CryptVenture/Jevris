@@ -166,7 +166,7 @@ test('certify opencode 2: the served checks certify what passed; the rest stays 
     });
     const skills = SKILL_NAMES.map((name) => `jevris-${name}`);
     const served = async () => ({ loaded: true, observed: false, mcpConnected: true, skills, detail: 'plugin set up in serve' });
-    const result = await certifyHarness({ home, harness: 'opencode', json: false, root, cli: fake.cli, serveDefinitions: served });
+    const result = await certifyHarness({ home, harness: 'opencode', json: false, root, cli: fake.cli, serveDefinitions: served, stubCases: async () => [], listModels: async () => ({ ok: false, reasonCode: 'LISTING_TIMEOUT' }) });
     assert.equal(result.ok, false);
     assert.equal(result.harnessVersion, '2.6.6', result.error);
     assert.deepEqual(ran.filter((line) => line !== '--version' && !line.endsWith('--help')), []);
@@ -175,7 +175,8 @@ test('certify opencode 2: the served checks certify what passed; the rest stays 
     const byId = Object.fromEntries(result.features.map((item) => [item.featureId, item]));
     for (const id of ['plugin.install', 'mcp.tools', 'skills.discovery']) assert.equal(byId[id].passed, true, `${id}: ${byId[id].detail}`);
     assert.equal(byId['hooks.observe'].reasonCode, 'HOOK_NOT_LOADED', 'no live event, no certification');
-    for (const id of ['hooks.context', 'hooks.route', 'session.route', 'models.list', 'worker.route']) assert.equal(byId[id].reasonCode, 'HARNESS_MAJOR_UNSUPPORTED', id);
+    const reasons = { 'hooks.context': 'HOOKS_NOT_RUNNING', 'hooks.route': 'SUBAGENT_ROUTE_NOT_PORTED', 'session.route': 'HOOKS_NOT_RUNNING', 'models.list': 'LISTING_TIMEOUT', 'worker.route': 'WORKER_NOT_PORTED', 'route.host': 'ROUTE_HOST_SAME_PROVIDER_ONLY', 'access.detect': 'ACCESS_NOT_PORTED' };
+    for (const [id, reason] of Object.entries(reasons)) assert.equal(byId[id].reasonCode, reason, id);
     const record = JSON.parse(await readFile(result.record, 'utf8'));
     assert.equal(record.features.find((item) => item.featureId === 'hooks.route').status, 'unsupported');
   });

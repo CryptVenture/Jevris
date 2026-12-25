@@ -1710,6 +1710,92 @@ export async function runStubCases(ctx: StubCaseContext): Promise<readonly StubC
   return out;
 }
 
+/**
+ * OpenCode 2's stub config: a provider of its own, named on the command line. Redefining the
+ * built-in anthropic provider does not reach the stub there, and with no usable model 2.x falls
+ * back to a hosted free model, so free models are switched off too.
+ */
+const DEFINITION_PROVIDER = 'jevrisstub';
+function definitionConfig(stub: StubProvider): string {
+  return JSON.stringify({
+    providers: {
+      [DEFINITION_PROVIDER]: {
+        name: 'Jevris stub',
+        package: '@opencode/ai/providers/openai-compatible',
+        settings: { baseURL: `${stub.baseUrl}/v1`, apiKey: stub.dummyKey }, // path-hygiene: allow loopback URL, not a file path
+        models: { [ROUTE_CASE_MODELS.session]: {}, [ROUTE_CASE_MODELS.routed]: {} },
+      },
+    },
+    model: `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, // path-hygiene: allow provider/model id, not a path
+    autoupdate: false,
+    share: 'disabled',
+  });
+}
+
+/** One `run --standalone` turn (and a `--continue` turn when asked) with a 2.x probe plugin. */
+async function definitionTurn(ctx: StubCaseContext, id: string, stubOptions: StubProviderOptions, hook: string, judge: (requests: readonly StubRequest[], firstTurn: number) => StubCaseResult, followUp?: string): Promise<StubCaseResult> {
+  return withStub(ctx, stubOptions, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    const config = ctx.env['XDG_CONFIG_HOME'] ?? join(ctx.profile, '.config');
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    // 2.x takes no plugin from OPENCODE_CONFIG_CONTENT by file, so the probe joins the temp
+    // profile's plugin folder for this case only.
+    const file = join(config, 'opencode', 'plugins', 'jevris-stub-probe.js');
+    await mkdir(join(config, 'opencode', 'plugins'), { recursive: true });
+    await writeFile(file, `export default { id: 'jevris-stub-probe', setup: async (ctx) => { ${hook} } };\n`);
+    try {
+      const env = { ...profile.env, OPENCODE_CONFIG_CONTENT: definitionConfig(stub), OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+      const pinned = ['--model', `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`]; // path-hygiene: allow provider/model id, not a path
+      const timeout = ctx.timeoutMs ?? STUB_CASE_TIMEOUT_MS;
+      const ran = await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', ...pinned, '--format', 'json', PROMPT], timeout, env, { cwd: work });
+      const missed = stubMiss(id, stub.requests(), ran.code);
+      if (missed !== null) return missed;
+      const firstTurn = stub.requests().length;
+      if (followUp !== undefined) await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', '--continue', ...pinned, '--format', 'json', followUp], timeout, env, { cwd: work });
+      return judge(stub.requests(), firstTurn);
+    } finally {
+      await rm(file, { force: true });
+    }
+  });
+}
+
+/** The OpenCode 2 cases: the context hook's text, and a same-provider model.resolve route. */
+export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<StubCaseResult[]> {
+  const transform = 'opencode.system-transform';
+  const route = 'opencode.session-route';
+  const system = `await ctx.session.hook('context', (event) => { event.system.push({ type: 'text', text: ${JSON.stringify(MARKER)} }); });`;
+  const resolve = `await ctx.session.hook('experimental.model.resolve', async (event) => {
+    if (event.kind !== 'primary') return;
+    const messages = await ctx.session.context({ sessionID: event.sessionID }).catch(() => []);
+    if (JSON.stringify(messages).includes(${JSON.stringify(UNROUTED_MARK)})) return;
+    event.model = { ...event.model, id: ${JSON.stringify(ROUTE_CASE_MODELS.routed)} };
+  });`;
+  const cases = [
+    () => definitionTurn(ctx, transform, { markers: [MARKER] }, system, (requests) =>
+      modelRequests(requests).some((item) => item.markersSeen.some((found) => found.marker === MARKER && found.where === 'system'))
+        ? result(transform, true, null, "a plugin's session context text reached the model request's system prompt")
+        : result(transform, false, 'SYSTEM_TEXT_MISSING', "the model request reached the stub without the probe plugin's system text")),
+    () => definitionTurn(ctx, route, {}, resolve, (requests, firstTurn) => {
+      const first = modelRequests(requests.slice(0, firstTurn)).map((item) => item.model);
+      const later = modelRequests(requests.slice(firstTurn)).map((item) => item.model);
+      const routed = first.includes(ROUTE_CASE_MODELS.routed);
+      const released = later.includes(ROUTE_CASE_MODELS.session);
+      return routed && released
+        ? result(route, true, null, 'experimental.model.resolve chose the model of one turn; the next turn ran on the session model')
+        : result(route, false, 'ROUTE_IGNORED', `first turn asked for ${first.join(', ') || 'nothing'}; the next for ${later.join(', ') || 'nothing'}`);
+    }, FOLLOW_UP_PROMPT),
+  ];
+  const out: StubCaseResult[] = [];
+  for (const run of cases) {
+    try {
+      out.push(await run());
+    } catch {
+      out.push(result(`opencode.stub-case-${out.length + 1}`, false, 'STUB_CASE_ERROR', 'the case stopped with an error'));
+    }
+  }
+  return out;
+}
+
 /** One line per case for certify's text output. */
 export function stubCaseLines(cases: readonly StubCaseResult[]): string[] {
   return cases.map((item) => `stub case ${item.id}: ${item.passed ? 'pass' : `fail (${item.reasonCode ?? 'FAILED'})`}; ${item.detail}`);

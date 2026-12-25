@@ -19,8 +19,7 @@ export const SHIM_PLACEHOLDERS = {
 
 /**
  * OpenCode 2's plugin (`setup`), as a translation onto the hooks `server` returns, so both majors
- * share one implementation. Checked against OpenCode 2.6.6's `@opencode/plugin` types. It routes
- * nothing: a 2.x prompt carries no model, so chat.message never asks for a turn route. Tool names
+ * share one implementation. Checked against OpenCode 2.6.6's `@opencode/plugin` types. Tool names
  * and arguments are renamed to the ones the adapter reads (shell, subagent, path).
  */
 function DEFINITION_EXPORT(): string {
@@ -69,9 +68,29 @@ const setup = async (ctx) => {
     const metadata = output !== null && typeof output === 'object' && typeof output.exit === 'number' ? { exit: output.exit } : {};
     await hooks['tool.execute.after'](input, { title: '', output: v2Text(event.result?.content ?? output?.output), metadata });
   });
+  // A 2.x prompt names no model; the model is first known at experimental.model.resolve. So the
+  // turn is delivered there, and a route is applied there, to the same provider only.
+  const turns = new Map();
   await ctx.session.hook('prompt', async (event) => {
-    const message = { id: event.messageID, sessionID: event.sessionID, role: 'user' };
-    await hooks['chat.message']({ sessionID: event.sessionID, messageID: event.messageID }, { message, parts: [{ type: 'text', text: event.prompt?.text ?? '' }] });
+    turns.delete(event.sessionID);
+    if (turns.size >= 512) turns.delete(turns.keys().next().value);
+    turns.set(event.sessionID, { messageID: event.messageID, text: event.prompt?.text ?? '', sent: false, route: null });
+  });
+  await ctx.session.hook('experimental.model.resolve', async (event) => {
+    if (event.kind !== 'primary') return;
+    const turn = turns.get(event.sessionID);
+    if (turn === undefined) return;
+    if (!turn.sent) {
+      turn.sent = true;
+      const from = { providerID: event.model.providerID, modelID: event.model.id, ...(event.model.variant === undefined ? {} : { variant: event.model.variant }) };
+      const message = { id: turn.messageID, sessionID: event.sessionID, role: 'user', model: { ...from } };
+      await hooks['chat.message']({ sessionID: event.sessionID, messageID: turn.messageID, agent: event.agent }, { message, parts: [{ type: 'text', text: turn.text }] });
+      const to = message.model;
+      if (to.providerID === from.providerID && (to.modelID !== from.modelID || to.variant !== from.variant)) turn.route = to;
+    }
+    const route = turn.route;
+    if (route === null || route.providerID !== event.model.providerID) return;
+    event.model = { ...event.model, id: route.modelID, ...(route.variant === undefined ? {} : { variant: route.variant }) };
   });
   await ctx.session.hook('context', async (event) => {
     const lines = [];
