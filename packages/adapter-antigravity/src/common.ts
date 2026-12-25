@@ -1721,6 +1721,9 @@ function isMissing(error: unknown): boolean {
  * this check does not follow, so a linked worktree (`.git` is a file) is refused. Any error
  * refuses.
  *
+ * OpenCode 2 also reads `providers`, so for OpenCode both keys are read. With `above` (OpenCode
+ * 2), configs above the worktree count too, up to the filesystem root, as it loads them.
+ *
  * The harnesses substitute `{env:NAME}` and `{file:path}` over a config's raw text before parsing
  * it, keys included, so a key such as `"{file:./p}"` can become a provider id, or `provider`
  * itself, that this check never sees. A file whose raw text holds `{env:` or `{file:` anywhere,
@@ -1730,7 +1733,7 @@ function isMissing(error: unknown): boolean {
  * route. A refusal found at load time holds for the plugin's life, so a file removed after the
  * harness loaded it cannot lift it (B's review, LOW 15).
  */
-export function projectConfigGuard(harness: HarnessId, roots: { readonly directory: unknown; readonly worktree: unknown }, loadHost: () => Promise<ProjectConfigHost | null>): ProjectConfigCheck {
+export function projectConfigGuard(harness: HarnessId, roots: { readonly directory: unknown; readonly worktree: unknown; readonly above?: unknown }, loadHost: () => Promise<ProjectConfigHost | null>): ProjectConfigCheck {
   /** The provider ids the project configs define, or null when any doubt refuses every route. */
   const scan = async (): Promise<ReadonlySet<string> | null> => {
     try {
@@ -1742,8 +1745,8 @@ export function projectConfigGuard(harness: HarnessId, roots: { readonly directo
       const start = path.resolve(directory);
       const stop = typeof worktree === 'string' && path.isAbsolute(worktree) ? path.resolve(worktree) : start;
       const realStop = await fs.realpath(stop);
-      const inside = (target: string): boolean => {
-        const rel = path.relative(realStop, target);
+      const inside = (root: string, target: string): boolean => {
+        const rel = path.relative(root, target);
         return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
       };
       if (harness === 'kilocode') {
@@ -1757,11 +1760,16 @@ export function projectConfigGuard(harness: HarnessId, roots: { readonly directo
       for (let level = start, i = 0; i < 64; i += 1) {
         levels.push(level);
         const up = path.dirname(level);
-        if (level === stop || up === level) break;
+        if ((level === stop && roots.above !== true) || up === level) break;
         level = up;
       }
       const defined = new Set<string>();
+      const keys = harness === 'opencode' ? ['provider', 'providers'] : ['provider'];
+      let past = false;
       for (const level of levels) {
+        // A level above the worktree holds its own files: a link must not leave that folder.
+        const bound = past ? await fs.realpath(level) : realStop;
+        past = past || level === stop;
         for (const file of projectConfigFiles(harness, level, path.join)) {
           try {
             await fs.lstat(file);
@@ -1770,17 +1778,19 @@ export function projectConfigGuard(harness: HarnessId, roots: { readonly directo
             return null;
           }
           const real = await fs.realpath(file);
-          if (!inside(real)) return null;
+          if (!inside(bound, real)) return null;
           const stat = await fs.stat(real);
           if (!stat.isFile() || stat.size > PROJECT_CONFIG_CAP) return null;
           const text = await fs.readFile(real, 'utf8');
           if (text.includes('{env:') || text.includes('{file:')) return null;
           const parsed = parseJsonc(text);
           if (!isPlainObject(parsed)) return null;
-          const provider = own(parsed, 'provider');
-          if (provider === undefined) continue;
-          if (!isPlainObject(provider)) return null;
-          for (const key of Object.keys(provider)) defined.add(key);
+          for (const name of keys) {
+            const provider = own(parsed, name);
+            if (provider === undefined) continue;
+            if (!isPlainObject(provider)) return null;
+            for (const key of Object.keys(provider)) defined.add(key);
+          }
         }
       }
       return defined;

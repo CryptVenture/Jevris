@@ -91,7 +91,7 @@ export function renderShim(spec, exportLine, root = repoRoot) {
     'const server = async (input) => {',
     '  const runtime = jevrisRuntime(JEVRIS_RUNTIME);',
     '  if (runtime === null) return {};',
-    "  const roots = input !== null && typeof input === 'object' ? { directory: input.directory, worktree: input.worktree } : { directory: undefined, worktree: undefined };",
+    "  const roots = input !== null && typeof input === 'object' ? { directory: input.directory, worktree: input.worktree, above: input.above === true } : { directory: undefined, worktree: undefined };",
     '  return createHooks(spawnForwarder(runtime.node, runtime.launcher, LAUNCHER_NAME), undefined, projectConfigGuard(HARNESS_ID, roots, nodeConfigHost));',
     '};',
     '',

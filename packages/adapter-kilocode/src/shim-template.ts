@@ -44,13 +44,9 @@ function v2Text(value) {
 }
 
 const setup = async (ctx) => {
-  let location;
-  try {
-    location = await ctx.location.get();
-  } catch {
-    location = undefined;
-  }
-  const hooks = await server({ directory: location?.directory, worktree: location?.project?.directory });
+  // The location is a value on the 2.x context, not a call.
+  const location = ctx.location;
+  const hooks = await server({ directory: location?.directory, worktree: location?.project?.directory, above: true });
   if (hooks.event === undefined) return undefined;
   await ctx.tool.hook('execute.before', async (event) => {
     const call = v2Tool(event);

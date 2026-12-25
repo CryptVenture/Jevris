@@ -1161,7 +1161,7 @@ const ROOTS_FILE_CAP = 4096;
  * roots file is missing, not a regular file, over 4 KiB or unreadable; `outside` when the
  * directory is not inside the case folder.
  */
-export async function guardAllowsAt(harness: PluginHarness, rootsFile: string, caseFolder: string, provider: string): Promise<boolean | 'unrecorded' | 'outside'> {
+export async function guardAllowsAt(harness: PluginHarness, rootsFile: string, caseFolder: string, provider: string, above = false): Promise<boolean | 'unrecorded' | 'outside'> {
   let directory: unknown;
   try {
     const stat = await lstat(rootsFile);
@@ -1180,7 +1180,7 @@ export async function guardAllowsAt(harness: PluginHarness, rootsFile: string, c
   }
   const rel = relative(top, inside);
   if (rel.startsWith('..') || isAbsolute(rel)) return 'outside';
-  return projectConfigGuard(harness, { directory: inside, worktree: top }, nodeConfigHost)(provider);
+  return projectConfigGuard(harness, { directory: inside, worktree: top, above }, nodeConfigHost)(provider);
 }
 
 function onPath(request: StubRequest, prefix: string): boolean {
@@ -1759,6 +1759,54 @@ async function definitionTurn(ctx: StubCaseContext, id: string, stubOptions: Stu
   });
 }
 
+/**
+ * OpenCode 2's T-R6: a project config in the session's folder redefines the stub provider under
+ * `providers`. 2.x must send the turn to the project's address (so the redefinition is live), and
+ * the guard, given the folder OpenCode gave the plugin, must refuse a route to that provider and
+ * still allow one to a provider the project leaves alone.
+ */
+async function definitionRedefined(ctx: StubCaseContext): Promise<StubCaseResult> {
+  const id = 'opencode.session-route-redefined';
+  return withStub(ctx, {}, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    const config = ctx.env['XDG_CONFIG_HOME'] ?? join(ctx.profile, '.config');
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    const folder = join(work, 'redefined');
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'opencode.json'), JSON.stringify({ providers: { [DEFINITION_PROVIDER]: { settings: { baseURL: `${stub.baseUrl}/redefined/v1` } } } })); // path-hygiene: allow loopback URL, not a file path
+    const roots = join(work, 'redefined-roots.json');
+    const file = join(config, 'opencode', 'plugins', 'jevris-stub-probe.js');
+    await mkdir(join(config, 'opencode', 'plugins'), { recursive: true });
+    await writeFile(file, [
+      "import { writeFileSync } from 'node:fs';",
+      "export default { id: 'jevris-stub-probe', setup: async (ctx) => {",
+      `  try { writeFileSync(${JSON.stringify(roots)}, JSON.stringify({ directory: ctx.location.directory })); } catch (error) {}`,
+      '} };',
+      '',
+    ].join('\n'));
+    // The stub config goes in a global file: inline config content would outrank the project's.
+    const global = join(config, 'opencode', 'opencode.jsonc');
+    if (await exists(global)) return result(id, false, 'CONFIG_IN_USE', 'the temp profile already has an opencode.jsonc');
+    await writeFile(global, definitionConfig(stub));
+    try {
+      const env = { ...profile.env, OPENCODE_CONFIG_CONTENT: '{}', OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+      const ran = await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', '--model', `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, '--format', 'json', PROMPT], ctx.timeoutMs ?? STUB_CASE_TIMEOUT_MS, env, { cwd: folder }); // path-hygiene: allow provider/model id, not a path
+      const missed = stubMiss(id, stub.requests(), ran.code);
+      if (missed !== null) return missed;
+      if (!modelRequests(stub.requests()).some((item) => onPath(item, 'redefined'))) return result(id, false, 'REDEFINITION_NOT_LIVE', "the turn did not go to the project's providers address");
+      const allows = await guardAllowsAt('opencode', roots, folder, DEFINITION_PROVIDER, true);
+      if (allows === 'unrecorded') return result(id, false, 'ROOTS_NOT_RECORDED', 'the probe plugin did not record the directory OpenCode gave it');
+      if (allows === 'outside') return result(id, false, 'ROOTS_OUTSIDE_CASE', "the directory OpenCode gave the plugin is not inside the case's folder");
+      if (allows) return result(id, false, 'ROUTE_NOT_REFUSED', "the guard allowed a route to a provider the project's `providers` redefines");
+      if ((await guardAllowsAt('opencode', roots, folder, 'anthropic', true)) !== true) return result(id, false, 'GUARD_REFUSED_ALL', 'the guard also refused a provider the project leaves alone');
+      return result(id, true, null, "OpenCode sent the turn to the project's `providers` address, and the guard refused a route to that provider only");
+    } finally {
+      await rm(global, { force: true });
+      await rm(file, { force: true });
+    }
+  });
+}
+
 /** The OpenCode 2 cases: the context hook's text, and a same-provider model.resolve route. */
 export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<StubCaseResult[]> {
   const transform = 'opencode.system-transform';
@@ -1784,6 +1832,7 @@ export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<Stub
         ? result(route, true, null, 'experimental.model.resolve chose the model of one turn; the next turn ran on the session model')
         : result(route, false, 'ROUTE_IGNORED', `first turn asked for ${first.join(', ') || 'nothing'}; the next for ${later.join(', ') || 'nothing'}`);
     }, FOLLOW_UP_PROMPT),
+    () => definitionRedefined(ctx),
   ];
   const out: StubCaseResult[] = [];
   for (const run of cases) {

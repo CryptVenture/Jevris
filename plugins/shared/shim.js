@@ -1571,6 +1571,9 @@ function isMissing(error) {
  * this check does not follow, so a linked worktree (`.git` is a file) is refused. Any error
  * refuses.
  *
+ * OpenCode 2 also reads `providers`, so for OpenCode both keys are read. With `above` (OpenCode
+ * 2), configs above the worktree count too, up to the filesystem root, as it loads them.
+ *
  * The harnesses substitute `{env:NAME}` and `{file:path}` over a config's raw text before parsing
  * it, keys included, so a key such as `"{file:./p}"` can become a provider id, or `provider`
  * itself, that this check never sees. A file whose raw text holds `{env:` or `{file:` anywhere,
@@ -1594,8 +1597,8 @@ function projectConfigGuard(harness, roots, loadHost) {
             const start = path.resolve(directory);
             const stop = typeof worktree === 'string' && path.isAbsolute(worktree) ? path.resolve(worktree) : start;
             const realStop = await fs.realpath(stop);
-            const inside = (target) => {
-                const rel = path.relative(realStop, target);
+            const inside = (root, target) => {
+                const rel = path.relative(root, target);
                 return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
             };
             if (harness === 'kilocode') {
@@ -1612,12 +1615,17 @@ function projectConfigGuard(harness, roots, loadHost) {
             for (let level = start, i = 0; i < 64; i += 1) {
                 levels.push(level);
                 const up = path.dirname(level);
-                if (level === stop || up === level)
+                if ((level === stop && roots.above !== true) || up === level)
                     break;
                 level = up;
             }
             const defined = new Set();
+            const keys = harness === 'opencode' ? ['provider', 'providers'] : ['provider'];
+            let past = false;
             for (const level of levels) {
+                // A level above the worktree holds its own files: a link must not leave that folder.
+                const bound = past ? await fs.realpath(level) : realStop;
+                past = past || level === stop;
                 for (const file of projectConfigFiles(harness, level, path.join)) {
                     try {
                         await fs.lstat(file);
@@ -1628,7 +1636,7 @@ function projectConfigGuard(harness, roots, loadHost) {
                         return null;
                     }
                     const real = await fs.realpath(file);
-                    if (!inside(real))
+                    if (!inside(bound, real))
                         return null;
                     const stat = await fs.stat(real);
                     if (!stat.isFile() || stat.size > PROJECT_CONFIG_CAP)
@@ -1639,13 +1647,15 @@ function projectConfigGuard(harness, roots, loadHost) {
                     const parsed = parseJsonc(text);
                     if (!isPlainObject(parsed))
                         return null;
-                    const provider = own(parsed, 'provider');
-                    if (provider === undefined)
-                        continue;
-                    if (!isPlainObject(provider))
-                        return null;
-                    for (const key of Object.keys(provider))
-                        defined.add(key);
+                    for (const name of keys) {
+                        const provider = own(parsed, name);
+                        if (provider === undefined)
+                            continue;
+                        if (!isPlainObject(provider))
+                            return null;
+                        for (const key of Object.keys(provider))
+                            defined.add(key);
+                    }
                 }
             }
             return defined;
@@ -2212,7 +2222,7 @@ function jevrisRuntime(value) {
 const server = async (input) => {
   const runtime = jevrisRuntime(JEVRIS_RUNTIME);
   if (runtime === null) return {};
-  const roots = input !== null && typeof input === 'object' ? { directory: input.directory, worktree: input.worktree } : { directory: undefined, worktree: undefined };
+  const roots = input !== null && typeof input === 'object' ? { directory: input.directory, worktree: input.worktree, above: input.above === true } : { directory: undefined, worktree: undefined };
   return createHooks(spawnForwarder(runtime.node, runtime.launcher, LAUNCHER_NAME), undefined, projectConfigGuard(HARNESS_ID, roots, nodeConfigHost));
 };
 

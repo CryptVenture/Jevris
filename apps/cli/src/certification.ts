@@ -760,13 +760,19 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
     feature('hooks.observe', served.observed && hookSmoke, 'HOOK_NOT_LOADED', served.observed ? 'a live session event reached the hooks' : 'no live event reached the hooks'),
   ];
   const context = served.observed && hookSmoke && cases.some((item) => item.id === 'opencode.system-transform' && item.passed);
-  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...sessionRouteChecks(ctx.harness, ported, cases), ...listing];
+  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...redefinedGate(sessionRouteChecks(ctx.harness, ported, cases), cases), ...listing];
   const major = Number.parseInt(version, 10);
   const unported = (id: CertificationFeature): FeatureCheck => {
     const [reason, why] = NOT_PORTED[id] ?? ['HARNESS_MAJOR_UNSUPPORTED', 'this check is not ported'];
     return feature(id, false, reason, `${ctx.harness} ${version} (major ${major}): ${why}`);
   };
   return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => checked.find((item) => item.featureId === id) ?? unported(id));
+}
+
+/** session.route on OpenCode 2 also needs its project-redefinition case (T-R6). */
+function redefinedGate(checks: readonly FeatureCheck[], cases: readonly StubCaseResult[]): readonly FeatureCheck[] {
+  if (cases.some((item) => item.id === 'opencode.session-route-redefined' && item.passed)) return checks;
+  return checks.map((item) => (item.featureId === 'session.route' && item.passed ? feature(item.featureId, false, 'SESSION_ROUTE_CASE_FAILED', 'opencode.session-route-redefined did not pass') : item));
 }
 
 /** Why each remaining feature is unsupported on OpenCode 2. */

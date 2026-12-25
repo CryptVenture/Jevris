@@ -62,7 +62,7 @@ async function runPlugin(dir, routed) {
   const hooks = {};
   const register = (domain) => async (name, run) => { hooks[`${domain}.${name}`] = run; };
   const ctx = {
-    location: { get: async () => ({ directory: dir, project: { directory: dir } }) },
+    location: { directory: dir, project: { directory: dir } },
     tool: { hook: register('tool') },
     session: { hook: register('session') },
     event: {
