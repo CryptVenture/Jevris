@@ -157,6 +157,25 @@ test('certify antigravity: the throwaway profile gets the hook group enabled, so
   });
 });
 
+test('certify opencode 2: a major the plugin is not written for is recorded unsupported, and only --version and help run', async () => {
+  await withHome(async (home) => {
+    const ran = [];
+    const fake = stub('opencode', (line) => {
+      ran.push(line);
+      return line === '--version' ? { stdout: 'opencode v2.6.6\n' } : {};
+    });
+    const result = await certifyHarness({ home, harness: 'opencode', json: false, root, cli: fake.cli });
+    assert.equal(result.ok, false);
+    assert.equal(result.harnessVersion, '2.6.6', result.error);
+    assert.deepEqual(ran.filter((line) => line !== '--version' && !line.endsWith('--help')), []);
+    assert.ok(result.features.length > 0, result.error);
+    assert.notEqual(result.record, null, result.error);
+    for (const item of result.features) assert.equal(item.reasonCode, 'HARNESS_MAJOR_UNSUPPORTED', item.featureId);
+    const record = JSON.parse(await readFile(result.record, 'utf8'));
+    assert.equal(record.features.every((item) => item.status === 'unsupported'), true);
+  });
+});
+
 test('certify kilo: all 9 jevris-* skills once each and a connected MCP are required; a missing serve leaves plugin.install unsupported', async () => {
   await withHome(async (home) => {
     const partial = JSON.stringify(SKILL_NAMES.slice(1).map((name) => ({ name: `jevris-${name}` })).concat([{ name: 'status' }]));

@@ -657,6 +657,26 @@ export async function compatibilityRule(root: string, harness: GlobalHarness): P
 }
 
 /**
+ * The newest major version of a harness whose plugin API Jevris's plugin is written for, for the
+ * harnesses that replaced theirs. OpenCode 2 loads only `{ id, setup }` plugins, so Jevris's
+ * hooks do not run there, and its commands drop `debug skill` and `serve` sessions and start a
+ * background service on a fixed port. A newer major is recorded as unsupported, unprobed.
+ */
+const PLUGIN_API_MAJOR: Partial<Readonly<Record<GlobalHarness, number>>> = { opencode: 1 };
+
+export function pluginApiUnsupported(harness: GlobalHarness, version: string): boolean {
+  const newest = PLUGIN_API_MAJOR[harness];
+  return newest !== undefined && Number.parseInt(version, 10) > newest;
+}
+
+/** Every feature the harness's manifest names, unsupported because of the harness's major. */
+async function unportedFeatures(root: string, harness: GlobalHarness, version: string): Promise<FeatureCheck[]> {
+  const manifest = parseHarnessManifest(await readFile(join(root, 'plugins', harness, 'harness.json'), 'utf8'), harness).manifest;
+  const detail = `${harness} ${version}: Jevris's plugin supports up to major ${PLUGIN_API_MAJOR[harness]}; nothing was probed`;
+  return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => feature(id, false, 'HARNESS_MAJOR_UNSUPPORTED', detail));
+}
+
+/**
  * The feature list a certify run records: the live checks, the hook features they allow, any
  * other checks of the run (worker.route, models.list), session.route, models.list-hosts and
  * route.host (R57), and the access features, gated by the stub cases and the managed policy.
@@ -766,7 +786,8 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const profileHooks = options.harness === 'antigravity' ? async (): Promise<boolean> => true : undefined;
     const install = await installGlobal({ home: profile, root: options.root, harness: options.harness, cli, env, ...(harnessHome === null ? {} : { harnessHome }) }, profileHooks);
     if (!install.ok) return { ...base, harnessVersion, error: `install into the temp profile failed: ${install.error ?? install.status}` };
-    const live = await liveFeatureChecks({ harness: options.harness, cli, env, profile, install });
+    const unported = pluginApiUnsupported(options.harness, harnessVersion);
+    const live = unported ? [] : await liveFeatureChecks({ harness: options.harness, cli, env, profile, install });
     const policies = options.policies ?? (options.harness === 'claude' ? await managedHookPolicies() : []);
     // worker.route: the help lists every flag the worker passes, and the port passes its nine
     // cases against a stand-in in the temp profile. No model call; pending first use.
@@ -774,7 +795,7 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const workerFeature = feature('worker.route', worker.passed, worker.reasonCode, worker.detail);
     // models.list (DOMAINS 3f090fa): the harness's own listing in the temp profile, with the
     // profile snapshotted around it; a session, history or config write, or a self-update, fails it.
-    const listing = await modelListCheck({ harness: options.harness, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
+    const listing = unported ? null : await modelListCheck({ harness: options.harness, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
     const listingFeature = listing === null ? [] : [feature('models.list', listing.passed, listing.reasonCode ?? 'LISTING_FAILED', listing.detail)];
     const runtime = install.runtime?.dir ?? null;
     const hook = runtime === null ? null : runtimeEntry(runtime, manifest, 'hook');
@@ -782,8 +803,10 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     // profile as install left it. Reported in certify's output and JSON, and each case's reason
     // code goes to the conformance evidence (stubCaseEvidence). Several gate features: Codex's
     // hooks.route needs its K2 case, for example.
-    const stubCases = options.stubCases === false ? [] : await (options.stubCases ?? runStubCases)({ harness: options.harness, cli, env, profile, hookEntry: hook });
-    const features = recordFeatures({ harness: options.harness, live, extra: [workerFeature, ...listingFeature], stubCases, policies });
+    const stubCases = unported || options.stubCases === false ? [] : await (options.stubCases ?? runStubCases)({ harness: options.harness, cli, env, profile, hookEntry: hook });
+    const features = unported
+      ? await unportedFeatures(options.root, options.harness, harnessVersion)
+      : recordFeatures({ harness: options.harness, live, extra: [workerFeature, ...listingFeature], stubCases, policies });
     const launched = hook === null ? new Map() : await launcherCases({ harness: options.harness, node: process.execPath, hook, home: profile });
     const cases = mergeCases(adapterCases(options.harness), launched);
     const nowMs = options.nowMs ?? Date.now();
