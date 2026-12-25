@@ -36,7 +36,7 @@ import { adviceIgnored, openAdvice } from './advice-adherence.js';
 import { parseFailureFeatures } from './failure-advice.js';
 import { bodyOf, modeOf, plain, repairBound, showsHere } from './live-handlers.js';
 import { PENDING_ADVICE, type PendingAdviceStore } from './pending-advice.js';
-import { aliasCertifiedFor, sessionConsent, sessionEligible } from './session-tier.js';
+import { aliasCertifiedFor, runningModelOf, sessionConsent, sessionEligible } from './session-tier.js';
 
 export type TierLineDirection = 'up' | 'down';
 
@@ -323,7 +323,7 @@ export function createModelTierHandler(options: ModelTierHandlerOptions = {}): T
     // The session's own model: what the harness names on this event, else the sidecar's record of the session.
     const sessionModel = modelLabel(input.event.model) ?? modelLabel(body['sessionModel']);
     const authMode = body['authMode'] === 'api-key' || body['authMode'] === 'subscription' ? body['authMode'] : null;
-    const session = await sessionEligible(input, registry, sessionModel, { nowMs, authMode, consentedProviders: sessionConsent(input, registry, sessionModel), aliasCertified: await aliasCertifiedFor(input), harnessVersion: input.harnessVersion ?? null });
+    const session = await sessionEligible(input, registry, sessionModel, { nowMs, authMode, consentedProviders: sessionConsent(input, registry, sessionModel), aliasCertified: await aliasCertifiedFor(input), harnessVersion: input.harnessVersion ?? null, runningModel: runningModelOf(input, body) });
     if (session === null) return silent('TIER_LINE_NO_LADDER');
     const ladder = buildTierLadder({ eligible: session.eligible, baselineModelId: session.baselineModelId, volume: session.volume });
     if ('none' in ladder) return silent('TIER_LINE_NO_LADDER');

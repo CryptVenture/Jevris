@@ -19,7 +19,7 @@ const answered = (response) => {
 };
 
 const FAILURE = { toolClass: 'shell', exitClass: 'nonzero', family: 'shell:nonzero', signature: 'aaaaaaaaaaaaaaaa', commandDigest: 'cccccccccccccccc', environmental: false, elapsed: 'lt10s', present: [] };
-const FORGED = { tierSignals: { risk: 'low', forged: true }, tierTurn: 'both', sessionModel: 'forged-model' };
+const FORGED = { tierSignals: { risk: 'low', forged: true }, tierTurn: 'both', sessionModel: 'forged-model', runningModel: 'forged-model' };
 
 test('a prompt or a failure event carries the sidecar\'s session model, task tier signals and turn gate, whatever the hook claimed; other events carry none', { skip: managedHostSkip() }, async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'b-tier-')));
@@ -52,6 +52,7 @@ test('a prompt or a failure event carries the sidecar\'s session model, task tie
     await send(root, { ...base, kind: 'session.started', model: 'claude-sonnet-5-5' });
     const prompt = await send(root, { ...base, kind: 'task.requested' }, FORGED);
     assert.equal(prompt.sessionModel, 'claude-sonnet-5-5', 'the sidecar\'s record of the session, not the hook\'s claim');
+    assert.equal(prompt.runningModel, 'claude-sonnet-5-5', 'SESSION_REPORTED reads the record, never the claim');
     assert.equal(prompt.tierSignals.sliceId, 'feature');
     assert.equal(prompt.tierSignals.files, 1);
     assert.equal(prompt.tierSignals.forged, undefined);
@@ -63,10 +64,10 @@ test('a prompt or a failure event carries the sidecar\'s session model, task tie
     assert.equal(failed.sessionModel, 'claude-sonnet-5-5');
     assert.equal(failed.tierSignals.sliceId, 'feature');
     const tool = await send(root, { ...base, kind: 'tool.finished' }, FORGED);
-    for (const field of ['tierSignals', 'tierTurn', 'sessionModel']) assert.equal(Object.hasOwn(tool, field), false, `a plain tool event carries no ${field}`);
+    for (const field of ['tierSignals', 'tierTurn', 'sessionModel', 'runningModel']) assert.equal(Object.hasOwn(tool, field), false, `a plain tool event carries no ${field}`);
     answered(await sidecarRequest({ home, op: 'workspace.register', scope: 'hook', timeoutMs: 60_000, workspace: bare }));
     const none = await send(bare, { ...base, sessionId: 'claude-s2', kind: 'task.requested' }, FORGED);
-    for (const field of ['tierSignals', 'tierTurn', 'sessionModel']) assert.equal(Object.hasOwn(none, field), false, `no task, no session record: no ${field}, and the claim is gone`);
+    for (const field of ['tierSignals', 'tierTurn', 'sessionModel', 'runningModel']) assert.equal(Object.hasOwn(none, field), false, `no task, no session record: no ${field}, and the claim is gone`);
     // A subagent's event is not the main session's.
     const child = await send(root, { ...base, kind: 'task.requested', parentSessionId: 'claude-s1', agentId: 'child-1' }, FORGED);
     for (const field of ['tierSignals', 'tierTurn', 'sessionModel']) assert.equal(Object.hasOwn(child, field), false, `a subagent's event carries no ${field}`);

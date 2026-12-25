@@ -255,11 +255,12 @@ test('silence when the session is already on the right tier or a gate applies: a
   // A body the sidecar did not make (not exactly the shape) says nothing.
   const forged = await run({ extra: { tierSignals: { ...HARD(), files: -4, risk: 'catastrophic' } } });
   assert.equal(forged.r.hookOutcome.kind, 'observe');
-  // Claude Code: without hooks.route certified there is no ladder (the alias proof), so nothing to point at.
+  // Claude Code: without hooks.route certified no rung has the alias proof, so there is nothing to point at.
   const uncertified = lineSystem({ certs: certifiedFor('claude', ['hooks.context']) });
   const quiet = await uncertified.subscriber.handle(ctx(dir, prompt({ model: SONNET }), { engine, traces, extra: { tierSignals: HARD(), sessionModel: SONNET } }));
   assert.equal(quiet.hookOutcome.kind, 'observe');
-  assert.equal(traces.at(-1).reasonCode, 'TIER_LINE_NO_LADDER');
+  // The session's reported model anchors the ladder (SESSION_REPORTED); with no proof of any other rung there is none to name.
+  assert.equal(traces.at(-1).reasonCode, 'TIER_LINE_NO_STEP_UP_RUNG');
   assert.equal(records.length, 1, 'only the line that spoke was recorded');
 });
 
@@ -392,7 +393,8 @@ test('Codex: an OpenAI session gets the OpenAI step-up rung and Codex\'s /model,
   const traces = [];
   const dormant = lineSystem({ certs: certifiedFor('codex') });
   assert.equal((await dormant.subscriber.handle(ctx(dir, prompt({ harness: 'codex', model: 'gpt-6.1-sol' }), { engine, traces, extra: { tierSignals: HARD(), sessionModel: 'gpt-6.1-sol' } }))).hookOutcome.kind, 'observe');
-  assert.equal(traces.at(-1).reasonCode, 'TIER_LINE_NO_LADDER');
+  // The session's reported model anchors the ladder (SESSION_REPORTED); with no proof of any other rung there is none to name.
+  assert.equal(traces.at(-1).reasonCode, 'TIER_LINE_NO_STEP_UP_RUNG');
   await seen(dir, 'codex', ['gpt-6.1-sol', 'gpt-6-luna', 'gpt-6-astra']);
   const sys = lineSystem({ certs: certifiedFor('codex') });
   const astra = await nameOf(dir, 'gpt-6-astra');

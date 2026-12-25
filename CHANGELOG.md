@@ -4,6 +4,7 @@ Versions follow [semantic versioning](https://semver.org). Releases are publishe
 
 ## Unreleased
 
+- Tier routing: the model a hook observed a session running now counts as eligible for that session's baseline, so sessions on an older model, or on Claude Code below 2.1.354, get step-up and step-down again where the other rung has its own proof. All five harnesses; never from a current model given to `jevris route` or to an MCP tool.
 - OpenCode 2.x, partly supported: the installer renders the plugin in OpenCode 2's `{ id, setup }` form (run `jevris install` again after upgrading), and `jevris certify --harness opencode` can certify `plugin.install`, `mcp.tools`, `skills.discovery` and `hooks.observe` on it. Context lines, routing, model listing, workers and access limits are not ported and are recorded as unsupported (`HARNESS_MAJOR_UNSUPPORTED`). OpenCode 1.x is unchanged.
 - Security: the lockfile now resolves patched releases of the packages with open advisories (`cross-spawn` 7.1.2, `body-parser` 2.4.0, `qs` 6.17.2, `hono` 4.13.28, `@hono/node-server` 2.2.0, `ip-address` 10.7.8, `fast-uri` 3.1.9). Only `fast-uri` is in what Jevris ships (bundled with Ajv); the others come with the optional Claude Agent SDK and the MCP development dependency, which an install resolves itself.
 - The threat-model record can pass `symlink-race` on Windows: the symlinked key file test now runs there when the account can make a symlink.

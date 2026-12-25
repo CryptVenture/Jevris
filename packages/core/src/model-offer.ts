@@ -317,7 +317,7 @@ export async function removeModelOffer(home: string): Promise<{ readonly ok: boo
   return { ok: outcome === true };
 }
 
-export const ELIGIBILITY_BASES = ['account-check', 'ran-here', 'harness-listing', 'harness-alias'] as const;
+export const ELIGIBILITY_BASES = ['account-check', 'ran-here', 'harness-listing', 'harness-alias', 'session-reported'] as const;
 export type EligibilityBasis = (typeof ELIGIBILITY_BASES)[number];
 
 /** Why one registry model is or is not eligible for a route. */
@@ -387,6 +387,11 @@ export function modelEligibility(input: {
   readonly scope: EligibilityScope;
   /** Claude Code's alias proof (HARNESS_ALIAS); absent: not asked, so only runs and listings count. */
   readonly harnessAlias?: HarnessAliasProof;
+  /**
+   * SESSION_REPORTED (owner decision 2026-12-25): the registry id of the model a hook observed this session running. It proves
+   * that one model, for the session's tier baseline; only the tier ladder passes it. Never a `--current-model` or tool argument.
+   */
+  readonly sessionModelId?: string;
 }): readonly ModelEligibility[] {
   const { harness, authMode } = input.scope;
   const inScope = (e: { readonly harness: string; readonly authMode: string }): boolean => (harness === null || e.harness === harness) && (harness === null || authMode === null || e.authMode === authMode);
@@ -408,6 +413,7 @@ export function modelEligibility(input: {
     if (listedOn.some((h) => mapped(h, model.provider))) return { modelId: id, eligible: true, basis: 'harness-listing', reasonCode: 'LISTED_BY_HARNESS' };
     if (harness !== null && !mapped(harness, model.provider)) return { modelId: id, eligible: false, basis: null, reasonCode: 'NOT_ON_HARNESS' };
     if (harnessAliasHolds(input.registry, model, input.scope, input.harnessAlias)) return { modelId: id, eligible: true, basis: 'harness-alias', reasonCode: 'HARNESS_ALIAS' };
+    if (harness !== null && input.sessionModelId === id) return { modelId: id, eligible: true, basis: 'session-reported', reasonCode: 'SESSION_REPORTED' };
     return { modelId: id, eligible: false, basis: null, reasonCode: 'NO_LOCAL_EVIDENCE' };
   });
 }
@@ -444,6 +450,7 @@ export function modelEligibilityLines(eligibility: readonly ModelEligibility[], 
     ACCOUNT_NOT_CHECKED: "not eligible: the administrator's registry has no account check for it",
     RAN_HERE: `eligible: it has run ${where}`,
     LISTED_BY_HARNESS: `eligible: the harness lists it ${where}`,
+    SESSION_REPORTED: `eligible as this session's own tier baseline: a hook observed the session running it ${where}`,
     HARNESS_ALIAS: `eligible for a subagent route: Claude Code's own family alias resolves to it ${where}, and hooks.route is certified for the installed version`,
     MODEL_GONE: 'not eligible: found gone on this machine',
     MODEL_NOT_ACCESSIBLE: `not eligible: not accessible ${where}`,

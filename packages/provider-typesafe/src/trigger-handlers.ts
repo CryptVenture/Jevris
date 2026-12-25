@@ -58,7 +58,7 @@ import { modelTierAdvice } from './model-tier-advice.js';
 import { bundledCalibrationPath, trustedCalibrationKeys } from './calibration-trust.js';
 import { adviceIgnored, openAdvice } from './advice-adherence.js';
 import { consentReaderOf } from './engine-of.js';
-import { sessionEligible } from './session-tier.js';
+import { runningModelOf, sessionEligible } from './session-tier.js';
 
 const routeOnce = new AdviceOnce();
 /** What the hook route wire (HookOutcome `route.model`, E b250627) can hold. */
@@ -286,7 +286,8 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
   const learning = await loadLearningState({ home: input.ctx.home, workspaceId: input.envelope.workspaceId }).catch(() => null);
   // OD-4 (B's security review, MEDIUM 4 and 9): the same consent gate as actuation. The session is
   // signed in to its harness's own provider and its model's; any other provider needs a grant.
-  const sessionModel = typeof input.event.model === 'string' && input.event.model.length > 0 ? input.event.model : null;
+  // The session's own model: what the hook names, else the sidecar's record of what the session runs.
+  const sessionModel = typeof input.event.model === 'string' && input.event.model.length > 0 ? input.event.model : runningModelOf(input, body);
   const consentedProviders = providerConsentGate(registry, sessionSignedInProviders(registry, input.event.harness, sessionModel), consentReaderOf(input.ctx)).consentedProviders;
   // Owner decision 3f090fa and B's review (MEDIUM 4): the model must be eligible on this harness
   // and sign-in from local evidence (listed by the harness or run here).
@@ -361,7 +362,7 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
   if (advice.outcome === 'abstain' && advice.reasonCode === 'NO_EVIDENCE') {
     // Owner decisions 2026-10-08 (step 2b, every harness): the session's tier ladder over the models eligible here, and the
     // session's tier memo (no Jev call on this hook). Null where no ladder exists (no local evidence): dormant there.
-    const tier = await subagentTierFor(input, registry, sessionModel, { nowMs, authMode, consentedProviders, aliasCertified, harnessVersion });
+    const tier = await subagentTierFor(input, registry, sessionModel, { nowMs, authMode, consentedProviders, aliasCertified, harnessVersion, runningModel: runningModelOf(input, body) });
     const rulesLevel = rulesSubagentRisk(features);
     const at = (level: 'low' | 'medium' | 'high', source: 'rules' | 'jev' = 'rules'): ReturnType<typeof adviseSubagentRoute> => adviseSubagentRoute({ ...route, tier, risk: { level, source, subagentClass: features.subagentClass } });
     // A write-capable launch of a session whose own work the tier rule judged very hard goes up with no Jev question;
@@ -420,7 +421,7 @@ async function subagentTierFor(
   input: TriggerHandlerInput,
   registry: NonNullable<Awaited<ReturnType<typeof loadModelRegistry>>>,
   sessionModel: string | null,
-  use: { readonly nowMs: number; readonly authMode: 'api-key' | 'subscription' | null; readonly consentedProviders: readonly string[]; readonly aliasCertified: boolean; readonly harnessVersion: string | null },
+  use: { readonly nowMs: number; readonly authMode: 'api-key' | 'subscription' | null; readonly consentedProviders: readonly string[]; readonly aliasCertified: boolean; readonly harnessVersion: string | null; readonly runningModel: string | null },
 ): Promise<SubagentTierInput | null> {
   try {
     const harness = input.event.harness;

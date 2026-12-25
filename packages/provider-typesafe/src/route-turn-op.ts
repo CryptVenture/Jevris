@@ -15,6 +15,7 @@
  */
 import { MAIN_SESSION_MODES, RouteTurnPayloadContract, SESSION_LINK_VIA, TURN_HARNESSES, type DecisionRecord, type MainSessionMode, type ModelRegistry, type RouteServing, type RouteTurnPayload, type SessionLinkView, type SidecarOpContext, type SidecarOpDefinition, type SidecarOpOutcome } from '@jevris/contracts';
 import { AdviceOnce, BUNDLED_MODEL_REGISTRY, judgeModelTier, readAccessLimits, readModelOffer, readSessionTier, resolveSpelling, seenSpellings, servingView, sessionSignedInParties, sessionSignedInProviders, tierEligibleModels, tierNoteOf, WORKSPACE_REVISIONS, loadLearningState, loadModelAvailability, loadModelRegistryChecked, locallyEligibleFor, routeTurn, unavailableModels, type MainSessionModeValue, type ModelTierDecision, type TierSignals, type TurnHarness, type TurnScope, type TurnTierInput } from '@jevris/core';
+import { provenBaseline } from './session-tier.js';
 import { consentReaderOf, engineOf } from './engine-of.js';
 
 /** What the sidecar knows about the turn that the plugin must not assert. */
@@ -40,6 +41,8 @@ export interface TurnContext {
  * gate for a step UP (D's turn gate without the low-risk condition). It is asked for only when no learned slice named a model.
  */
 export interface TurnTierContext extends TurnContext {
+  /** The model hooks have seen this session run (the sidecar's record), when it is known. */
+  readonly runningModel?: string;
   readonly tierSignals?: object;
 }
 
@@ -223,6 +226,8 @@ async function tierForTurn(
   const sessionSpelling = `${request.current.providerID}/${request.current.modelID}`; // path-hygiene: allow a harness model id (provider/model), not a path
   const current = resolveSpelling(registry, request.harness, sessionSpelling);
   if (current === null) return null;
+  // The request's `current` is not proof by itself: only the sidecar's record of what hooks saw the session run is.
+  const proven = provenBaseline(registry, request.harness, answer.runningModel ?? null, current.modelId, nowMs);
   const eligible = await tierEligibleModels({
     role: 'main',
     home: ctx.home,
@@ -237,7 +242,7 @@ async function tierForTurn(
     authMode,
     providerConsent: consentReaderOf(ctx),
     signedInProviders: sessionSignedInProviders(registry, request.harness, sessionSpelling),
-  });
+  }, undefined, proven);
   if (eligible === null) return null;
   const rules = await judgeModelTier(
     null,
