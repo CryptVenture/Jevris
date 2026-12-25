@@ -25,6 +25,8 @@ export interface SessionEligibleUse {
   readonly harnessVersion: string | null;
   /** The model a hook observed this session running (owner decision 2026-12-25), or null. It can prove the baseline only. */
   readonly runningModel: string | null;
+  /** The session's validated `ANTHROPIC_DEFAULT_OPUS_MODEL` (Claude Code only), or null: what its `opus` alias means. */
+  readonly opusAliasPin?: string | null;
 }
 
 /**
@@ -83,7 +85,7 @@ export async function sessionEligible(
         authMode: use.authMode,
         consentedProviders: use.consentedProviders,
       },
-      harness === 'claude' ? { certified: use.aliasCertified, nowMs: use.nowMs, harnessVersion: use.harnessVersion } : undefined,
+      harness === 'claude' ? { certified: use.aliasCertified, nowMs: use.nowMs, harnessVersion: use.harnessVersion, opusAliasPin: use.opusAliasPin ?? null } : undefined,
       provenBaseline(registry, harness, use.runningModel, baseline, use.nowMs),
     );
     if (eligible === null) return null;

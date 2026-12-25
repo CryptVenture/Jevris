@@ -449,7 +449,8 @@ export type ClaudeCodeSubagentAlias = (typeof CLAUDE_CODE_SUBAGENT_ALIASES)[numb
  * only from this Claude Code version ("Use v2.1.293 or later with Haiku 5.5"; `sonnet` means Sonnet 5.5 from v2.1.284). Before
  * it the alias still means the older model (live: Claude Code 2.1.292 with `model: haiku` ran claude-haiku-4-5-20251001). On
  * Bedrock, Google Cloud, Foundry and Claude Platform on AWS the aliases can still mean older models, and a user's
- * ANTHROPIC_DEFAULT_<FAMILY>_MODEL pin changes them; Jevris never reads either, so it claims no more than this table.
+ * ANTHROPIC_DEFAULT_<FAMILY>_MODEL pin changes them. Jevris reads one of those, the Opus one (`opusAliasPinOf`, owner
+ * decision 25 December 2026), and nothing else about the provider, so it claims no more than this table and that pin.
  * A model absent from the table keeps the plain "newest of its family" rule.
  */
 export const CLAUDE_CODE_ALIAS_SINCE: Readonly<Record<string, string>> = Object.freeze({
@@ -515,12 +516,31 @@ export function aliasNewestOfFamily(registry: ModelRegistry, model: RoutingModel
 }
 
 /**
+ * The model a person's `ANTHROPIC_DEFAULT_OPUS_MODEL` points Claude Code's `opus` alias at (owner decision 25 December 2026),
+ * or null. Only the exact registry id of an Anthropic Opus model counts, with or without Claude Code's `[1m]` suffix; a
+ * provider-form id, an alias or anything else is ignored, and the value is never shown or logged.
+ */
+export function opusAliasPinOf(registry: Pick<ModelRegistry, 'entries'>, value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 128) return null;
+  const id = value.trim().replace(/\[1m\]$/i, '');
+  return registry.entries.some((entry) => entry.provider === 'anthropic' && entry.family === 'opus' && entry.modelId === id) ? id : null;
+}
+
+/** The pinned model when the pin decides what `model`'s family alias means (the opus family with a valid pin), else null. */
+export function aliasPinFor(model: RoutingModel, opusPin: string | null | undefined): string | null {
+  return model.provider === 'anthropic' && model.family === 'opus' && typeof opusPin === 'string' ? opusPin : null;
+}
+
+/**
  * Whether Claude Code's family alias can only mean `model` (routing design R25, K1; amended 2026-10-08): `model` is the newest
  * usable registry entry of its family AND, for a model in `CLAUDE_CODE_ALIAS_SINCE`, the installed Claude Code is known and at
  * least the version from which the alias means it. Shared by the subagent route, the HARNESS_ALIAS eligibility proof and the
- * `/model` command the tier line names. `claudeCodeVersion` is the installed version, or null when unknown.
+ * `/model` command the tier line names. `claudeCodeVersion` is the installed version, or null when unknown. `opusPin` is the
+ * validated `ANTHROPIC_DEFAULT_OPUS_MODEL` (`opusAliasPinOf`): with one, `opus` means that model and no other, on any version.
  */
-export function aliasMeansModel(registry: ModelRegistry, model: RoutingModel, nowMs: number, claudeCodeVersion: string | null): boolean {
+export function aliasMeansModel(registry: ModelRegistry, model: RoutingModel, nowMs: number, claudeCodeVersion: string | null, opusPin: string | null = null): boolean {
+  const pinned = aliasPinFor(model, opusPin);
+  if (pinned !== null) return pinned === model.modelId;
   return aliasNewestOfFamily(registry, model, nowMs) && aliasNeedsClaudeCode(model, claudeCodeVersion) === null;
 }
 

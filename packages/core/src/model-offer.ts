@@ -356,6 +356,8 @@ export interface HarnessAliasProof {
    * from a version (`CLAUDE_CODE_ALIAS_SINCE`, amended 2026-10-08), so an unknown or older one does not prove the alias.
    */
   readonly harnessVersion: string | null;
+  /** The validated `ANTHROPIC_DEFAULT_OPUS_MODEL` (`opusAliasPinOf`), from the hook's environment; absent where no hook asks. */
+  readonly opusAliasPin?: string | null;
 }
 
 /**
@@ -370,7 +372,7 @@ export function harnessAliasHolds(registry: Pick<ModelRegistry, 'entries'>, mode
   if (scope.harness !== 'claude' || model.provider !== 'anthropic') return false;
   if (!(CLAUDE_CODE_SUBAGENT_ALIASES as readonly string[]).includes(model.family)) return false;
   if (!lifecycleCheck(model, proof.nowMs).usable) return false;
-  return aliasMeansModel(registry as ModelRegistry, model, proof.nowMs, proof.harnessVersion);
+  return aliasMeansModel(registry as ModelRegistry, model, proof.nowMs, proof.harnessVersion, proof.opusAliasPin ?? null);
 }
 
 /**

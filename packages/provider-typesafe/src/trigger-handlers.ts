@@ -6,7 +6,7 @@
 import {
   AdviceOnce,
   adviseMainRoute,
-  adviseSubagentRoute,
+  adviseSubagentRoute, opusAliasPinOf,
   evaluateRoute,
   loadLearningState,
   loadModelAvailability,
@@ -294,6 +294,8 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
   // Owner decision 2026-10-08 (amends 3f090fa for Claude Code only): Claude Code's own family alias
   // counts as local evidence once hooks.route is certified for the installed version.
   const harnessVersion = input.harnessVersion ?? null;
+  // Owner decision 25 December 2026: what the session's `opus` alias means when the person pinned it (Claude Code only).
+  const opusAliasPin = input.event.harness === 'claude' ? opusAliasPinOf(registry, body['opusAliasPin']) : null;
   const aliasCertified = input.event.harness === 'claude' && input.certified !== undefined ? await input.certified(ROUTE_FEATURE).catch(() => false) : false;
   const locallyEligible = await locallyEligibleFor({
     home: input.ctx.home,
@@ -301,7 +303,7 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
     accountId: null,
     unavailable: gone,
     scope: { harness: input.event.harness, authMode },
-    ...(input.event.harness === 'claude' ? { harnessAlias: { certified: aliasCertified, nowMs, harnessVersion } } : {}),
+    ...(input.event.harness === 'claude' ? { harnessAlias: { certified: aliasCertified, nowMs, harnessVersion, opusAliasPin } } : {}),
   }).catch(() => []);
   // A signed calibration release for the subagent slice is the other evidence (routeTask's selection).
   let signedPrior: { readonly modelId: string; readonly releaseId: string } | null = null;
@@ -348,6 +350,7 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
     authMode,
     // Amended 2026-10-08: a family alias means a newer model only from a Claude Code version; the sidecar's own record of it.
     harnessVersion,
+    opusAliasPin,
     // Serving hosts R51: the child keeps the parent's host, a gateway included. Seen spellings from
     // the model offer; host consent from B's reader; route.host from the sidecar (B's 76c5d764),
     // never the plugin: the sidecar replaces any claim on the event body.
@@ -362,7 +365,7 @@ export async function subagentRouteAdvice(input: TriggerHandlerInput): Promise<H
   if (advice.outcome === 'abstain' && advice.reasonCode === 'NO_EVIDENCE') {
     // Owner decisions 2026-10-08 (step 2b, every harness): the session's tier ladder over the models eligible here, and the
     // session's tier memo (no Jev call on this hook). Null where no ladder exists (no local evidence): dormant there.
-    const tier = await subagentTierFor(input, registry, sessionModel, { nowMs, authMode, consentedProviders, aliasCertified, harnessVersion, runningModel: runningModelOf(input, body) });
+    const tier = await subagentTierFor(input, registry, sessionModel, { nowMs, authMode, consentedProviders, aliasCertified, harnessVersion, opusAliasPin, runningModel: runningModelOf(input, body) });
     const rulesLevel = rulesSubagentRisk(features);
     const at = (level: 'low' | 'medium' | 'high', source: 'rules' | 'jev' = 'rules'): ReturnType<typeof adviseSubagentRoute> => adviseSubagentRoute({ ...route, tier, risk: { level, source, subagentClass: features.subagentClass } });
     // A write-capable launch of a session whose own work the tier rule judged very hard goes up with no Jev question;
@@ -421,7 +424,7 @@ async function subagentTierFor(
   input: TriggerHandlerInput,
   registry: NonNullable<Awaited<ReturnType<typeof loadModelRegistry>>>,
   sessionModel: string | null,
-  use: { readonly nowMs: number; readonly authMode: 'api-key' | 'subscription' | null; readonly consentedProviders: readonly string[]; readonly aliasCertified: boolean; readonly harnessVersion: string | null; readonly runningModel: string | null },
+  use: { readonly nowMs: number; readonly authMode: 'api-key' | 'subscription' | null; readonly consentedProviders: readonly string[]; readonly aliasCertified: boolean; readonly harnessVersion: string | null; readonly opusAliasPin: string | null; readonly runningModel: string | null },
 ): Promise<SubagentTierInput | null> {
   try {
     const harness = input.event.harness;

@@ -29,7 +29,7 @@
  * The line is advice: it says nothing was changed, never claims Jevris switched anything, and carries no prompt, no title, no
  * path and no failure text, only model names, a fixed phrase and codes. At most 500 characters.
  */
-import { UNKNOWN_SESSION_ID, MODEL_TIER_SPEC_ID, CLAUDE_CODE_SUBAGENT_ALIASES, SLICE_VERBS, aliasMeansModel, aliasNeedsClaudeCode, aliasNewestOfFamily, aliasVersionOldText, buildTierLadder, claudeCodeVersionOf, harnessHasDefault, loadModelRegistry, readPins, readSessionTier, registryModel, routeBaseline, rulesTier, tierSignalsOf, type SessionTierMemo, type SliceRisk, type SliceVerb, type TierLadder, type TierSignals } from '@jevris/core';
+import { UNKNOWN_SESSION_ID, MODEL_TIER_SPEC_ID, CLAUDE_CODE_SUBAGENT_ALIASES, SLICE_VERBS, aliasMeansModel, aliasPinFor, opusAliasPinOf, aliasNeedsClaudeCode, aliasNewestOfFamily, aliasVersionOldText, buildTierLadder, claudeCodeVersionOf, harnessHasDefault, loadModelRegistry, readPins, readSessionTier, registryModel, routeBaseline, rulesTier, tierSignalsOf, type SessionTierMemo, type SliceRisk, type SliceVerb, type TierLadder, type TierSignals } from '@jevris/core';
 import { modeAllows, type ModelRegistry } from '@jevris/contracts';
 import type { HookProposal, TriggerHandler, TriggerHandlerInput } from './sidecar-subscribers.js';
 import { adviceIgnored, openAdvice } from './advice-adherence.js';
@@ -112,10 +112,10 @@ export function modelTierLine(i: TierLineInput): { readonly person: string; read
  * Claude Code: `/model <alias>` when the family alias means this model today, else `/model <id>`. Codex: `/model` (its picker).
  * Kilo, OpenCode and Antigravity: no command is documented here, so none is named (the model name alone).
  */
-export function switchCommandFor(harness: string, registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null = null): string | null {
+export function switchCommandFor(harness: string, registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null = null, opusAliasPin: string | null = null): string | null {
   if (harness === 'codex') return '/model';
   if (harness !== 'claude') return null;
-  const alias = claudeAlias(registry, modelId, nowMs, claudeCodeVersion);
+  const alias = claudeAlias(registry, modelId, nowMs, claudeCodeVersion, opusAliasPin);
   return `/model ${alias ?? modelId}`;
 }
 
@@ -123,9 +123,11 @@ export function switchCommandFor(harness: string, registry: ModelRegistry, model
  * The plain note for a tier line when the target's family alias is gated by a Claude Code version the installed one does not
  * meet: what the alias would map to and what to do. Null when the alias is not gated, is fine, or the model has no alias.
  */
-function subagentAliasNoteFor(registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null): string | null {
+function subagentAliasNoteFor(registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null, opusAliasPin: string | null = null): string | null {
   const model = registryModel(registry, modelId);
   if (model === null || model.provider !== 'anthropic' || !(CLAUDE_CODE_SUBAGENT_ALIASES as readonly string[]).includes(model.family)) return null;
+  // A pinned alias is the person's own choice on any version: there is nothing to update.
+  if (aliasPinFor(model, opusAliasPin) !== null) return null;
   // An unknown or unparseable version is not a reason to say "update": the line stays silent about it (JEV-0077).
   if (claudeCodeVersionOf(claudeCodeVersion) === null) return null;
   const since = aliasNeedsClaudeCode(model, claudeCodeVersion);
@@ -138,10 +140,10 @@ function subagentAliasNoteFor(registry: ModelRegistry, modelId: string, nowMs: n
  * installed Claude Code (amended 2026-10-08: a family alias means a newer model only from a version, `CLAUDE_CODE_ALIAS_SINCE`;
  * an unknown version is not enough for such a model, so the command names the model id instead).
  */
-export function claudeAlias(registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null = null): string | null {
+export function claudeAlias(registry: ModelRegistry, modelId: string, nowMs: number, claudeCodeVersion: string | null = null, opusAliasPin: string | null = null): string | null {
   const model = registryModel(registry, modelId);
   if (model === null || model.provider !== 'anthropic' || !(CLAUDE_CODE_SUBAGENT_ALIASES as readonly string[]).includes(model.family)) return null;
-  return aliasMeansModel(registry, model, nowMs, claudeCodeVersion) ? model.family : null;
+  return aliasMeansModel(registry, model, nowMs, claudeCodeVersion, opusAliasPin) ? model.family : null;
 }
 
 // ------------------------------------------------------------------------------------------------------------- signals
@@ -323,7 +325,9 @@ export function createModelTierHandler(options: ModelTierHandlerOptions = {}): T
     // The session's own model: what the harness names on this event, else the sidecar's record of the session.
     const sessionModel = modelLabel(input.event.model) ?? modelLabel(body['sessionModel']);
     const authMode = body['authMode'] === 'api-key' || body['authMode'] === 'subscription' ? body['authMode'] : null;
-    const session = await sessionEligible(input, registry, sessionModel, { nowMs, authMode, consentedProviders: sessionConsent(input, registry, sessionModel), aliasCertified: await aliasCertifiedFor(input), harnessVersion: input.harnessVersion ?? null, runningModel: runningModelOf(input, body) });
+    // Owner decision 25 December 2026: the session's `opus` alias pin, as the hook read it (Claude Code only).
+    const opusAliasPin = harness === 'claude' ? opusAliasPinOf(registry, body['opusAliasPin']) : null;
+    const session = await sessionEligible(input, registry, sessionModel, { opusAliasPin, nowMs, authMode, consentedProviders: sessionConsent(input, registry, sessionModel), aliasCertified: await aliasCertifiedFor(input), harnessVersion: input.harnessVersion ?? null, runningModel: runningModelOf(input, body) });
     if (session === null) return silent('TIER_LINE_NO_LADDER');
     const ladder = buildTierLadder({ eligible: session.eligible, baselineModelId: session.baselineModelId, volume: session.volume });
     if ('none' in ladder) return silent('TIER_LINE_NO_LADDER');
@@ -342,9 +346,9 @@ export function createModelTierHandler(options: ModelTierHandlerOptions = {}): T
       attempts: judged.source === 'failure' ? (judged.signals?.failedAttempts ?? null) : null,
       baselineName: name(ladder.baselineModelId),
       targetName: name(targetId),
-      switchCommand: switchCommandFor(harness, registry, targetId, nowMs, input.harnessVersion ?? null),
-      subagentAlias: direction === 'up' && harness === 'claude' ? claudeAlias(registry, targetId, nowMs, input.harnessVersion ?? null) : null,
-      subagentAliasNote: direction === 'up' && harness === 'claude' ? subagentAliasNoteFor(registry, targetId, nowMs, input.harnessVersion ?? null) : null,
+      switchCommand: switchCommandFor(harness, registry, targetId, nowMs, input.harnessVersion ?? null, opusAliasPin),
+      subagentAlias: direction === 'up' && harness === 'claude' ? claudeAlias(registry, targetId, nowMs, input.harnessVersion ?? null, opusAliasPin) : null,
+      subagentAliasNote: direction === 'up' && harness === 'claude' ? subagentAliasNoteFor(registry, targetId, nowMs, input.harnessVersion ?? null, opusAliasPin) : null,
     });
     const show = modeAllows(mode, 'show-advice');
     const decisionId = await recordLine(input, {

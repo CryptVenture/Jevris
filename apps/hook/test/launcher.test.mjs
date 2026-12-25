@@ -547,3 +547,22 @@ test('G2: every event request says whether the harness can show an explain there
     assert.equal(request.body.showsExplain, shows, id);
   }
 });
+
+test('the opus alias pin: a Claude hook sends ANTHROPIC_DEFAULT_OPUS_MODEL only when it looks like an Opus model id, without [1m]; no other harness and no other variable', async () => {
+  const { sessionOpusAliasPin } = await import('../dist/launcher.js');
+  const read = (value, harness = 'claude') => sessionOpusAliasPin(harness, { ANTHROPIC_DEFAULT_OPUS_MODEL: value });
+  assert.equal(read('claude-opus-5-5'), 'claude-opus-5-5');
+  assert.equal(read(' claude-opus-5-5[1m] '), 'claude-opus-5-5');
+  for (const bad of ['', 'opus', 'claude-sonnet-5-6', 'us.anthropic.claude-opus-4-8', 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789']) assert.equal(read(bad), null, bad);
+  for (const harness of ['codex', 'kilocode', 'opencode', 'antigravity']) assert.equal(read('claude-opus-5-5', harness), null, harness);
+  assert.equal(sessionOpusAliasPin('claude', { ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-opus-5-5' }), null);
+
+  const agent = fixture(claude, 'claude.pre-agent');
+  const sent = async (env) => {
+    const side = fakeSidecar();
+    await runLauncher(args('claude'), JSON.stringify(agent.native), deps(side.sidecar, env), Date.now());
+    return side.calls.find((call) => call.kind === 'request').body;
+  };
+  assert.equal((await sent({ ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-5' })).opusAliasPin, 'claude-opus-5-5');
+  assert.equal(Object.hasOwn(await sent({ ANTHROPIC_DEFAULT_OPUS_MODEL: 'my gateway model' }), 'opusAliasPin'), false);
+});

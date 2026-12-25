@@ -44,7 +44,7 @@ import { hostTariffGuard } from './serving-tariff.js';
 import { accessPauseForSpelling, type AccessLimitEntry } from './access-limits.js';
 import type { SeenSpelling } from './model-offer.js';
 import type { ModelUnavailableReason } from './model-availability.js';
-import { CLAUDE_CODE_SUBAGENT_ALIASES, aliasNeedsClaudeCode, aliasVersionOldText, aliasNewestOfFamily, lifecycleCheck, registryModel, routeBaseline, type ClaudeCodeSubagentAlias } from './model-registry.js';
+import { CLAUDE_CODE_SUBAGENT_ALIASES, aliasNeedsClaudeCode, aliasPinFor, aliasVersionOldText, aliasNewestOfFamily, lifecycleCheck, registryModel, routeBaseline, type ClaudeCodeSubagentAlias } from './model-registry.js';
 import type { SubagentClass, SubagentRiskLevel, SubagentRiskSource } from './subagent-risk.js';
 import type { SubagentTierInput } from './subagent-tier.js';
 import { blockedDownstream, hostConsent, signedInDefaultAllowed, type ProviderConsentReader } from './provider-consent-gate.js';
@@ -206,6 +206,8 @@ export interface SubagentRouteInput {
    * for a model in that table. Ignored on every other harness.
    */
   readonly harnessVersion?: string | null;
+  /** The validated `ANTHROPIC_DEFAULT_OPUS_MODEL` of the session (`opusAliasPinOf`): what Claude Code's `opus` alias means. */
+  readonly opusAliasPin?: string | null;
   /**
    * Serving hosts R51: B's stored-consent reader, for a pinned serving host's own consent and the
    * hosts it forwards to (makers are judged by `consentedProviders`). Absent: no pinned host is
@@ -372,9 +374,11 @@ export function adviseSubagentRoute(input: SubagentRouteInput): SubagentRouteAdv
   if (actuator?.carries === 'alias') {
     alias = aliasOf(model.family);
     if (alias === null) return abstain('NO_ALIAS', sliceId);
-    if (!aliasNewestOfFamily(input.registry, model, input.nowMs)) return abstain('ALIAS_NOT_NEWEST', sliceId);
+    // Owner decision 25 December 2026: a pinned `opus` alias means the pinned model and no other, on any version.
+    const pinned = aliasPinFor(model, input.opusAliasPin);
+    if (pinned === null ? !aliasNewestOfFamily(input.registry, model, input.nowMs) : pinned !== model.modelId) return abstain('ALIAS_NOT_NEWEST', sliceId);
     // Amended 2026-10-08: on an older Claude Code (or one whose version is unknown) the alias still means an older model.
-    const needs = aliasNeedsClaudeCode(model, input.harnessVersion ?? null);
+    const needs = pinned !== null ? null : aliasNeedsClaudeCode(model, input.harnessVersion ?? null);
     if (needs !== null) return aliasVersionOld(sliceId, alias, input.harnessVersion ?? null, needs);
     // Owner decision 2026-10-08 (amends DOMAINS 3f090fa): no path skips the eligibility rule. For
     // Claude Code the list carries the HARNESS_ALIAS proof; null (an administrator's account check

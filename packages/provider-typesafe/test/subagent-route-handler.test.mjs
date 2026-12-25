@@ -51,7 +51,7 @@ async function ran(dir) {
   assert.equal(await core.recordModelRun(dir, { harness: 'claude', authMode: 'unknown', modelId: HAIKU, nowMs: NOW, raw: null, servingHost: null, source: 'reported' }), true);
 }
 
-async function home(t, { active = true } = {}) {
+async function home(t, { active = true, model = HAIKU } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'jevris-subagent-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   if (active) {
@@ -60,7 +60,7 @@ async function home(t, { active = true } = {}) {
     // Claude Code's baseline is Sonnet 5.6 (2026-12-24), so its subagent slice learns under the qualified key.
     const key = core.subagentLearningKey('Explore', 'claude', core.BUNDLED_MODEL_REGISTRY);
     assert.equal(key, `${slice}::claude-sonnet-5-6`);
-    const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: HAIKU, baselineModelId: 'claude-sonnet-5-6', baselineRate: 0.9 } }, evidence: null }] };
+    const state = { ...base, versions: [...base.versions, { version: 1, parentVersion: 0, createdAt: '2026-09-27T01:00:00Z', reason: 'promotion', reasonCode: 'PROMOTED', sliceId: key, slices: { [key]: { mode: 'auto', modelId: model, baselineModelId: 'claude-sonnet-5-6', baselineRate: 0.9 } }, evidence: null }] };
     assert.equal((await core.saveLearningState(dir, state)).ok, true);
     assert.equal(core.slicePolicy(await core.loadLearningState({ home: dir, workspaceId: 'w-sub' }), key).mode, 'auto', 'the fixture state loads as active');
   }
@@ -348,5 +348,22 @@ test('JEV-0076: with hooks.route certified on a Sonnet session, a small read-onl
     const large = await run(mode, 7000, signal);
     assert.deepEqual(large.recorded, [], `${mode}: nothing to route, nothing recorded`);
     assert.deepEqual(large.route, ['NOT_CHEAPER'], mode);
+  }
+});
+
+test('the hook\'s opus alias pin (ANTHROPIC_DEFAULT_OPUS_MODEL) reaches the route: the pinned Opus is set as `opus`; without it, or with an unknown value, nothing is', async (t) => {
+  const dir = await home(t, { model: 'claude-opus-5-5' });
+  const run = async (opusAliasPin, sessionId) => {
+    const traces = [];
+    const base = ctx(dir, { ...agentEvent({ subagentType: 'Explore' }, { model: 'claude-sonnet-5-6' }), sessionId }, { traces, harnessVersion: '2.1.354' });
+    const answer = await subscriber(certified).handle({ ...base, body: { ...base.body, ...(opusAliasPin === undefined ? {} : { opusAliasPin }) } });
+    return { answer, traces };
+  };
+  const pinned = await run('claude-opus-5-5', 'sess-pin');
+  assert.deepEqual([pinned.answer.hookOutcome.kind, pinned.answer.hookOutcome.model], ['route', 'claude-opus-5-5']);
+  for (const [value, id] of [[undefined, 'sess-none'], ['claude-opus-9', 'sess-unknown']]) {
+    const other = await run(value, id);
+    assert.notEqual(other.answer?.hookOutcome?.kind, 'route', id);
+    assert.equal(JSON.stringify(other.traces).includes('claude-opus-9'), false);
   }
 });

@@ -191,7 +191,7 @@ test('subagent route: every abstain reason, each paired with the one change that
 
 test('subagent route: no prompt text is ever read; only the declared fields decide', () => {
   // A Proxy input throws on any field the function is not declared to read (prompt, description, toolInput...).
-  const allowed = new Set(['harness', 'subagentType', 'explicitModel', 'sessionModel', 'pins', 'registry', 'nowMs', 'unavailableModels', 'learning', 'signedPrior', 'consentedProviders', 'locallyEligible', 'accessLimits', 'authMode', 'harnessVersion', 'risk', 'tier']);
+  const allowed = new Set(['harness', 'subagentType', 'explicitModel', 'sessionModel', 'pins', 'registry', 'nowMs', 'unavailableModels', 'learning', 'signedPrior', 'consentedProviders', 'locallyEligible', 'accessLimits', 'authMode', 'harnessVersion', 'opusAliasPin', 'risk', 'tier']);
   const guarded = new Proxy({ ...input(), prompt: 'SECRET PROMPT', description: 'SECRET', toolInput: { prompt: 'SECRET' } }, {
     get(target, key) {
       if (typeof key === 'string' && !allowed.has(key)) throw new Error(`read ${key}`);
@@ -298,4 +298,36 @@ test('subagent route, amended 2026-10-08: a family alias means a newer model onl
   assert.deepEqual(gaps('2.1.294'), newer);
   assert.deepEqual(gaps('2.1.354'), []);
   assert.deepEqual(gaps(null), [...newer, 'haiku claude-haiku-5-5 2.1.293'].sort());
+});
+
+test('the opus alias pin (ANTHROPIC_DEFAULT_OPUS_MODEL): with a valid pin the alias means that model, on any version, and no other', () => {
+  const { opusAliasPinOf, aliasMeansModel, registryModel } = core;
+  const registry = BUNDLED_MODEL_REGISTRY;
+  assert.equal(opusAliasPinOf(registry, 'claude-opus-5-5'), 'claude-opus-5-5');
+  assert.equal(opusAliasPinOf(registry, 'claude-opus-5-5[1m]'), 'claude-opus-5-5');
+  for (const bad of [undefined, null, 5, 'opus', 'claude-sonnet-5-6', 'claude-opus-9', 'us.anthropic.claude-opus-5-5', 'claude-opus-5-5 x']) assert.equal(opusAliasPinOf(registry, bad), null, String(bad));
+  const older = registryModel(registry, 'claude-opus-5-5');
+  const newest = registryModel(registry, 'claude-opus-5-6');
+  assert.equal(aliasMeansModel(registry, older, NOW, '2.1.354'), false);
+  assert.equal(aliasMeansModel(registry, older, NOW, null, 'claude-opus-5-5'), true);
+  assert.equal(aliasMeansModel(registry, newest, NOW, '2.1.354', 'claude-opus-5-5'), false);
+  // The pin decides the opus family only.
+  assert.equal(aliasMeansModel(registry, registryModel(registry, 'claude-haiku-5-5'), NOW, '2.1.354', 'claude-opus-5-5'), true);
+
+  // The subagent route: the session runs Sonnet, the evidence names an Opus.
+  const route = (modelId, extra) => adviseSubagentRoute(input({ learning: active(modelId), sessionModel: 'claude-sonnet-5-6', harnessVersion: '2.1.354', ...extra }));
+  assert.equal(route('claude-opus-5-5', {}).reasonCode, 'ALIAS_NOT_NEWEST');
+  const pinned = route('claude-opus-5-5', { opusAliasPin: 'claude-opus-5-5', harnessVersion: null });
+  assert.deepEqual([pinned.outcome, pinned.modelId, pinned.alias], ['propose', 'claude-opus-5-5', 'opus']);
+  assert.equal(route('claude-opus-5-6', { opusAliasPin: 'claude-opus-5-5' }).reasonCode, 'ALIAS_NOT_NEWEST');
+  // Every other gate still applies to the pinned model.
+  assert.equal(route('claude-opus-5-5', { opusAliasPin: 'claude-opus-5-5', locallyEligible: [] }).reasonCode, 'NOT_ELIGIBLE_HERE');
+  assert.equal(route('claude-opus-5-5', { opusAliasPin: 'claude-opus-5-5', pins: { modelPin: 'claude-sonnet-5-6', effortPin: null } }).reasonCode, 'PINNED');
+
+  // The HARNESS_ALIAS eligibility proof follows the pin.
+  const scope = { harness: 'claude', authMode: null };
+  const proof = { certified: true, nowMs: NOW, harnessVersion: null, opusAliasPin: 'claude-opus-5-5' };
+  assert.equal(core.harnessAliasHolds(registry, older, scope, proof), true);
+  assert.equal(core.harnessAliasHolds(registry, newest, scope, { ...proof, harnessVersion: '2.1.354' }), false);
+  assert.equal(core.harnessAliasHolds(registry, older, scope, { ...proof, certified: false }), false);
 });

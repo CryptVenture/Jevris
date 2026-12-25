@@ -64,7 +64,7 @@ export interface LauncherSidecar {
           readonly home?: string;
           readonly op: 'event';
           readonly workspace?: string;
-          readonly body: { readonly envelope: NormalizedHarnessEvent; readonly deliveryKey: string; readonly harnessVersion?: string; readonly authMode?: SessionAuthMode; readonly pins?: { readonly modelPin: string; readonly effortPin: null }; readonly showsExplain: boolean } & HarnessIntent;
+          readonly body: { readonly envelope: NormalizedHarnessEvent; readonly deliveryKey: string; readonly harnessVersion?: string; readonly authMode?: SessionAuthMode; readonly pins?: { readonly modelPin: string; readonly effortPin: null }; readonly opusAliasPin?: string; readonly showsExplain: boolean } & HarnessIntent;
           readonly scope: 'hook';
           readonly timeoutMs: number;
           readonly eventAtMs: number;
@@ -176,6 +176,24 @@ const MODEL_PIN = /^[A-Za-z0-9][A-Za-z0-9._:\-[\]]{0,127}$/;
  * the session's model itself. Add a harness here when its docs name a variable.
  */
 export const MODEL_PIN_ENV: Readonly<Partial<Record<LauncherName, string>>> = Object.freeze({ claude: 'ANTHROPIC_MODEL' });
+
+/**
+ * The environment variable in which a harness lets a person say which model its `opus` alias means (owner decision 25
+ * December 2026): Claude Code's `ANTHROPIC_DEFAULT_OPUS_MODEL`, and nothing else. The other family variables are not read.
+ */
+export const OPUS_ALIAS_PIN_ENV: Readonly<Partial<Record<LauncherName, string>>> = Object.freeze({ claude: 'ANTHROPIC_DEFAULT_OPUS_MODEL' });
+
+const OPUS_MODEL_ID = /^claude-opus-[0-9][0-9-]{0,40}$/;
+
+/**
+ * The pinned `opus` model of this hook's environment, without Claude Code's `[1m]` suffix, or null. Only a value shaped like
+ * an Anthropic Opus model id leaves the hook; the sidecar then accepts only one its registry holds.
+ */
+export function sessionOpusAliasPin(harness: LauncherName, env: { readonly [key: string]: string | undefined }): string | null {
+  const name = OPUS_ALIAS_PIN_ENV[harness];
+  const id = name === undefined ? undefined : env[name]?.trim().replace(/\[1m\]$/i, '');
+  return typeof id === 'string' && OPUS_MODEL_ID.test(id) ? id : null;
+}
 
 /**
  * The model the person pinned in the harness, which Jevris never changes, read from the environment this hook runs in, since the
@@ -691,6 +709,7 @@ async function runDelivery(
   // G21: the session's sign-in, so a subagent route can leave out models this account cannot use.
   const authMode = sessionAuthMode(args.harness, deps.env);
   const modelPin = sessionModelPin(args.harness, deps.env);
+  const opusAliasPin = sessionOpusAliasPin(args.harness, deps.env);
   // G2 (agreed with D): whether this harness can show an explain outcome on this event, from the
   // adapter's own renderer, so D does not spend a reminder where it cannot be shown.
   const showsExplain = showsExplainOn(adapter, event);
@@ -723,7 +742,7 @@ async function runDelivery(
       op: 'event',
       ...(workspace !== undefined ? { workspace } : {}),
       // The decision inputs (INT-01..05) ride next to the envelope, never inside it.
-      body: { envelope, deliveryKey: event.dedupKey, ...(harnessVersion === null ? {} : { harnessVersion }), ...(authMode === null ? {} : { authMode }), ...(modelPin === null ? {} : { pins: { modelPin, effortPin: null } }), showsExplain, ...intent },
+      body: { envelope, deliveryKey: event.dedupKey, ...(harnessVersion === null ? {} : { harnessVersion }), ...(authMode === null ? {} : { authMode }), ...(modelPin === null ? {} : { pins: { modelPin, effortPin: null } }), ...(opusAliasPin === null ? {} : { opusAliasPin }), showsExplain, ...intent },
       scope: 'hook',
       timeoutMs: left,
       eventAtMs: startedAtMs,

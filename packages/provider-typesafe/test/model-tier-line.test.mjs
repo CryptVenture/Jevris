@@ -484,3 +484,10 @@ test('the line is a default handler of the new-task and repeated-failure trigger
   assert.equal(store.consume('w', 's', waiting), false);
   assert.equal(delivered, 1, 'taken once');
 });
+
+test('the opus alias pin: the /model hint says `opus` only for the pinned model', () => {
+  const registry = core.BUNDLED_MODEL_REGISTRY;
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-5', NOW, null, 'claude-opus-5-5'), '/model opus');
+  assert.equal(provider.switchCommandFor('claude', registry, 'claude-opus-5-6', NOW, '2.1.354', 'claude-opus-5-5'), '/model claude-opus-5-6');
+  assert.equal(provider.claudeAlias(registry, 'claude-opus-5-5', NOW, '2.1.354', 'claude-opus-5-5'), 'opus');
+});
