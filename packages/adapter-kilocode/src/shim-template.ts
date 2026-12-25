@@ -48,6 +48,27 @@ const setup = async (ctx) => {
   const location = ctx.location;
   const hooks = await server({ directory: location?.directory, worktree: location?.project?.directory, above: true });
   if (hooks.event === undefined) return undefined;
+  // A session's session.created can reach the event stream after its first model call (a child's
+  // task call even returns before it), and a route needs the session known first. So it is also
+  // read from the session itself; each session is announced to the hooks once.
+  const announced = new Set();
+  const started = async (sessionID, parentID, directory) => {
+    if (announced.has(sessionID)) return;
+    if (announced.size >= 512) announced.delete(announced.values().next().value);
+    announced.add(sessionID);
+    await hooks.event({ event: { type: 'session.created', properties: { info: { id: sessionID, ...(typeof parentID === 'string' ? { parentID } : {}), directory } } } });
+  };
+  const learn = async (sessionID) => {
+    if (typeof sessionID !== 'string' || announced.has(sessionID)) return;
+    let info;
+    try {
+      info = await ctx.session.get({ sessionID });
+    } catch {
+      return;
+    }
+    const session = info?.data ?? info;
+    if (session !== null && typeof session === 'object') await started(sessionID, session.parentID, session.location?.directory);
+  };
   await ctx.tool.hook('execute.before', async (event) => {
     const call = v2Tool(event);
     await hooks['tool.execute.before']({ tool: call.tool, sessionID: call.sessionID, callID: call.callID }, { args: call.args });
@@ -61,6 +82,8 @@ const setup = async (ctx) => {
       return;
     }
     const output = event.result?.output;
+    // Bind the child to its parent's held route before the call's end releases it.
+    if (call.tool === 'task') await learn(output?.sessionID);
     const metadata = output !== null && typeof output === 'object' && typeof output.exit === 'number' ? { exit: output.exit } : {};
     await hooks['tool.execute.after'](input, { title: '', output: v2Text(event.result?.content ?? output?.output), metadata });
   });
@@ -78,6 +101,7 @@ const setup = async (ctx) => {
     if (turn === undefined) return;
     if (!turn.sent) {
       turn.sent = true;
+      await learn(event.sessionID);
       const from = { providerID: event.model.providerID, modelID: event.model.id, ...(event.model.variant === undefined ? {} : { variant: event.model.variant }) };
       const message = { id: turn.messageID, sessionID: event.sessionID, role: 'user', model: { ...from } };
       await hooks['chat.message']({ sessionID: event.sessionID, messageID: turn.messageID, agent: event.agent }, { message, parts: [{ type: 'text', text: turn.text }] });
@@ -98,14 +122,29 @@ const setup = async (ctx) => {
     await hooks['experimental.session.compacting']({ sessionID: event.sessionID }, output);
     for (const text of output.context) event.system.push({ type: 'text', text });
   });
+  // A failed provider call, in the shape the adapter reads. The retry hook is awaited by the turn,
+  // so this is sent before a one-shot run exits (the event stream's copy can come too late). Only
+  // the final failure is sent, and the harness's decision is left as it is.
+  await ctx.session.hook('retry', async (event) => {
+    if (event.decision?.retry !== false) return;
+    const error = event.error ?? {};
+    const details = { ...(typeof error.status === 'number' ? { statusCode: error.status } : {}), ...(typeof error.message === 'string' ? { message: error.message } : {}), ...(typeof error.response?.body === 'string' ? { responseBody: error.response.body } : {}), ...(error.response?.headers === undefined ? {} : { responseHeaders: error.response.headers }) };
+    await hooks.event({ event: { type: 'session.error', properties: { sessionID: event.sessionID, error: { name: typeof error.status === 'number' ? 'APIError' : 'UnknownError', data: details } } } });
+    // The forwarder starts its launcher after this returns; give it time before a one-shot run exits.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
   const stop = new AbortController();
   void (async () => {
     try {
       for await (const event of ctx.event.subscribe({ signal: stop.signal })) {
+        const data = event.data ?? {};
         const type = Object.hasOwn(V2_EVENTS, event.type) ? V2_EVENTS[event.type] : undefined;
         if (type === undefined) continue;
-        const data = event.data ?? {};
-        const properties = type === 'session.created' ? { info: { id: data.sessionID, parentID: data.parentID, directory: data.location?.directory } } : type === 'session.deleted' ? { info: { id: data.sessionID } } : data;
+        if (type === 'session.created') {
+          await started(data.sessionID, data.parentID, data.location?.directory);
+          continue;
+        }
+        const properties = type === 'session.deleted' ? { info: { id: data.sessionID } } : data;
         await hooks.event({ event: { type, properties } });
       }
     } catch {

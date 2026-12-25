@@ -42,7 +42,11 @@ process.stdin.on('data', (chunk) => { text += chunk; });
 process.stdin.on('end', () => {
   appendFileSync(${JSON.stringify(log)}, text + '\\n');
   const native = JSON.parse(text);
-  if (native.routeTurn !== true && !text.includes('"routeTurn"')) return;
+  if (native.hookKey === 'tool.execute.before' && native.input?.tool === 'task') {
+    process.stdout.write(JSON.stringify({ route: ${JSON.stringify(model)} }));
+    return;
+  }
+  if (!text.includes('"routeTurn"')) return;
   const sessionId = native.sessionID ?? native.input?.sessionID;
   const messageId = native.messageID ?? native.input?.messageID ?? null;
   process.stdout.write(JSON.stringify({ turn: { sessionId, messageId, payload: { harness: 'opencode', mainSession: { mode: 'plugin-bounded-auto', switched: true }, outcome: 'switch', actuate: true, reasonCode: 'TEST_ROUTE', text: 'Jevris routed this turn.', model: ${JSON.stringify(model)} } } }));
@@ -64,7 +68,10 @@ async function runPlugin(dir, routed) {
   const ctx = {
     location: { directory: dir, project: { directory: dir } },
     tool: { hook: register('tool') },
-    session: { hook: register('session') },
+    session: {
+      hook: register('session'),
+      get: async ({ sessionID }) => ({ id: sessionID, ...(sessionID === 'ses_child' ? { parentID: 'ses_1' } : {}), location: { directory: dir } }),
+    },
     event: {
       subscribe: async function* () {
         yield { type: 'session.created', data: { sessionID: 'ses_1', location: { directory: dir } } };
@@ -86,7 +93,7 @@ test('the 2.x plugin registers every hook and writes a same-provider route at mo
   await withDir(async (dir) => {
     const run = await runPlugin(dir, { providerID: 'anthropic', modelID: 'claude-haiku-4-5' });
     assert.equal(run.plugin.id, 'jevris');
-    assert.deepEqual(Object.keys(run.hooks).sort(), ['session.compaction', 'session.context', 'session.experimental.model.resolve', 'session.prompt', 'tool.execute.after', 'tool.execute.before']);
+    assert.deepEqual(Object.keys(run.hooks).sort(), ['session.compaction', 'session.context', 'session.experimental.model.resolve', 'session.prompt', 'session.retry', 'tool.execute.after', 'tool.execute.before']);
     // The first turn only teaches the session's model; a route is asked from the next one.
     assert.equal((await run.turn('msg_1')).id, 'claude-sonnet-4-5');
     const second = await run.turn('msg_2');
@@ -103,6 +110,38 @@ test('the 2.x plugin never writes a route to another provider', async () => {
     const run = await runPlugin(dir, { providerID: 'openai', modelID: 'gpt-x' });
     await run.turn('msg_1');
     assert.deepEqual(await run.turn('msg_2'), { providerID: 'anthropic', id: 'claude-sonnet-4-5' });
+    run.stop?.();
+  });
+});
+
+test('the 2.x plugin routes a subagent from its parent task call, before the event stream names the child', async () => {
+  await withDir(async (dir) => {
+    const run = await runPlugin(dir, { providerID: 'anthropic', modelID: 'claude-haiku-4-5' });
+    await run.turn('msg_1');
+    const call = { tool: 'subagent', sessionID: 'ses_1', id: 'call_1', input: { agent: 'general', description: 'd', prompt: 'p' } };
+    await run.hooks['tool.execute.before'](call);
+    // 2.x returns from the subagent call at once, naming the child.
+    await run.hooks['tool.execute.after']({ ...call, status: 'completed', result: { output: { sessionID: 'ses_child', status: 'running' }, content: [] } });
+    await run.hooks['session.prompt']({ sessionID: 'ses_child', messageID: 'msg_c', prompt: { text: 'p' } });
+    const child = { sessionID: 'ses_child', agent: 'general', kind: 'primary', model: { providerID: 'anthropic', id: 'claude-sonnet-4-5' } };
+    await run.hooks['session.experimental.model.resolve'](child);
+    assert.equal(child.model.id, 'claude-haiku-4-5', (await run.events()).join('\n'));
+    run.stop?.();
+  });
+});
+
+test('the 2.x plugin forwards only a final provider failure, as a session error', async () => {
+  await withDir(async (dir) => {
+    const run = await runPlugin(dir, { providerID: 'anthropic', modelID: 'claude-haiku-4-5' });
+    const failure = (retry) => ({ sessionID: 'ses_1', attempt: 1, error: { type: 'provider.quota', status: 402, message: 'no credit' }, decision: retry ? { retry: true, delay: 1 } : { retry: false } });
+    const errors = async () => (await run.events()).filter((line) => line.includes('"session.error"'));
+    await run.hooks['session.retry'](failure(true));
+    assert.deepEqual(await errors(), []);
+    const final = failure(false);
+    await run.hooks['session.retry'](final);
+    assert.deepEqual(final.decision, { retry: false });
+    for (const until = Date.now() + 60_000; Date.now() < until && (await errors()).length === 0; ) await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal((await errors()).length, 1);
     run.stop?.();
   });
 });

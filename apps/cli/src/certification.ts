@@ -697,10 +697,10 @@ export async function serveDefinitionProfile(ctx: LiveContext): Promise<ServedCh
     return none('the installed shim is missing');
   }
   const ready = 'return () => stop.abort();';
-  const forwarded = 'await hooks.event({ event: { type, properties } });';
+  const forwarded = "await hooks.event({ event: { type: 'session.created',";
   if (!original.includes(ready) || !original.includes(forwarded)) return none('the installed shim has an unexpected shape');
   const mark = (text: string): string => `__jevrisMark(${JSON.stringify(marker)}, ${JSON.stringify(`${text}\n`)});`;
-  await writeFile(shim, `import { appendFileSync as __jevrisMark } from 'node:fs';\n${original.replace(ready, `${mark('ready')} ${ready}`).replace(forwarded, `${forwarded} ${mark('event')}`)}`);
+  await writeFile(shim, `import { appendFileSync as __jevrisMark } from 'node:fs';\n${original.replace(ready, `${mark('ready')} ${ready}`).replace(forwarded, `${mark('event')} ${forwarded}`)}`);
   await appendFile(marker, '');
   const port = 40000 + Math.floor(Math.random() * 9000);
   const base = `http://127.0.0.1:${port}`; // path-hygiene: allow loopback URL, not a file path
@@ -760,7 +760,7 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
     feature('hooks.observe', served.observed && hookSmoke, 'HOOK_NOT_LOADED', served.observed ? 'a live session event reached the hooks' : 'no live event reached the hooks'),
   ];
   const context = served.observed && hookSmoke && cases.some((item) => item.id === 'opencode.system-transform' && item.passed);
-  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...redefinedGate(sessionRouteChecks(ctx.harness, ported, cases), cases), ...listing];
+  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...redefinedGate([...sessionRouteChecks(ctx.harness, ported, cases), subagentRouteCheck(served.observed && hookSmoke, cases)], cases), accessSessionCheck(served.observed && hookSmoke, cases), ...listing];
   const major = Number.parseInt(version, 10);
   const unported = (id: CertificationFeature): FeatureCheck => {
     const [reason, why] = NOT_PORTED[id] ?? ['HARNESS_MAJOR_UNSUPPORTED', 'this check is not ported'];
@@ -769,20 +769,32 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
   return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => checked.find((item) => item.featureId === id) ?? unported(id));
 }
 
-/** session.route on OpenCode 2 also needs its project-redefinition case (T-R6). */
+/** hooks.route on OpenCode 2: the installed shim routed a subagent in a real turn. */
+function subagentRouteCheck(running: boolean, cases: readonly StubCaseResult[]): FeatureCheck {
+  const passed = running && cases.some((item) => item.id === 'opencode.subagent-route' && item.passed);
+  return feature('hooks.route', passed, running ? 'SUBAGENT_ROUTE_CASE_FAILED' : 'HOOKS_NOT_RUNNING', passed ? 'the installed shim routed a subagent in a real turn' : 'opencode.subagent-route did not pass');
+}
+
+/** access.session on OpenCode 2: a failed turn reached the adapter as a session error. */
+function accessSessionCheck(running: boolean, cases: readonly StubCaseResult[]): FeatureCheck {
+  const passed = running && cases.some((item) => item.id === 'opencode.session.error' && item.passed);
+  return feature('access.session', passed, running ? 'ACCESS_SESSION_CASE_FAILED' : 'HOOKS_NOT_RUNNING', passed ? "a failed turn's 402 reached the adapter" : 'opencode.session.error did not pass');
+}
+
+/** Both routes on OpenCode 2 also need the project-redefinition case (T-R6). */
 function redefinedGate(checks: readonly FeatureCheck[], cases: readonly StubCaseResult[]): readonly FeatureCheck[] {
   if (cases.some((item) => item.id === 'opencode.session-route-redefined' && item.passed)) return checks;
-  return checks.map((item) => (item.featureId === 'session.route' && item.passed ? feature(item.featureId, false, 'SESSION_ROUTE_CASE_FAILED', 'opencode.session-route-redefined did not pass') : item));
+  return checks.map((item) => ((item.featureId === 'session.route' || item.featureId === 'hooks.route') && item.passed ? feature(item.featureId, false, item.featureId === 'hooks.route' ? 'SUBAGENT_ROUTE_CASE_FAILED' : 'SESSION_ROUTE_CASE_FAILED', 'opencode.session-route-redefined did not pass') : item));
 }
 
 /** Why each remaining feature is unsupported on OpenCode 2. */
 const NOT_PORTED: Partial<Readonly<Record<CertificationFeature, readonly [string, string]>>> = {
-  'hooks.route': ['SUBAGENT_ROUTE_NOT_PORTED', "a child session's link to its parent's task call is not proven on this major"],
   'worker.route': ['WORKER_NOT_PORTED', 'the owned worker passes 1.x run flags'],
-  'models.list-hosts': ['HOST_LISTING_NOT_PORTED', 'the serving-host listing case is written for 1.x config'],
-  'route.host': ['ROUTE_HOST_SAME_PROVIDER_ONLY', 'experimental.model.resolve rejects a model of another provider'],
-  'access.detect': ['ACCESS_NOT_PORTED', 'the access-limit cases are written for 1.x events'],
-  'access.session': ['ACCESS_NOT_PORTED', 'the access-limit cases are written for 1.x events'],
+  // Owner decision, 2026-12-25: the listing may write only in a temp profile.
+  'models.list': ['LISTING_CANNOT_SEE_USER_PROVIDERS', '`opencode models` writes its database, so it may run only in a temp profile, which has none of your providers'],
+  'models.list-hosts': ['LISTING_CANNOT_SEE_USER_PROVIDERS', 'serving hosts come from the model listing, which cannot see your providers'],
+  'route.host': ['ROUTE_HOST_NEEDS_LISTING', 'a serving-host route needs the hosts from the model listing; experimental.model.resolve also stays within one provider'],
+  'access.detect': ['ACCESS_NEEDS_WORKER', "it reads an owned worker's output, and the worker is not ported"],
 };
 
 /**
@@ -905,7 +917,7 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const workerFeature = feature('worker.route', worker.passed, worker.reasonCode, worker.detail);
     // models.list (DOMAINS 3f090fa): the harness's own listing in the temp profile, with the
     // profile snapshotted around it; a session, history or config write, or a self-update, fails it.
-    const listing = await modelListCheck({ harness: options.harness, version: harnessVersion, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
+    const listing = unported ? null : await modelListCheck({ harness: options.harness, version: harnessVersion, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
     const listingFeature = listing === null ? [] : [feature('models.list', listing.passed, listing.reasonCode ?? 'LISTING_FAILED', listing.detail)];
     const runtime = install.runtime?.dir ?? null;
     const hook = runtime === null ? null : runtimeEntry(runtime, manifest, 'hook');

@@ -175,7 +175,7 @@ test('certify opencode 2: the served checks certify what passed; the rest stays 
     const byId = Object.fromEntries(result.features.map((item) => [item.featureId, item]));
     for (const id of ['plugin.install', 'mcp.tools', 'skills.discovery']) assert.equal(byId[id].passed, true, `${id}: ${byId[id].detail}`);
     assert.equal(byId['hooks.observe'].reasonCode, 'HOOK_NOT_LOADED', 'no live event, no certification');
-    const reasons = { 'hooks.context': 'HOOKS_NOT_RUNNING', 'hooks.route': 'SUBAGENT_ROUTE_NOT_PORTED', 'session.route': 'HOOKS_NOT_RUNNING', 'models.list': 'LISTING_TIMEOUT', 'worker.route': 'WORKER_NOT_PORTED', 'route.host': 'ROUTE_HOST_SAME_PROVIDER_ONLY', 'access.detect': 'ACCESS_NOT_PORTED' };
+    const reasons = { 'hooks.context': 'HOOKS_NOT_RUNNING', 'hooks.route': 'HOOKS_NOT_RUNNING', 'session.route': 'HOOKS_NOT_RUNNING', 'models.list': 'LISTING_CANNOT_SEE_USER_PROVIDERS', 'worker.route': 'WORKER_NOT_PORTED', 'route.host': 'ROUTE_HOST_NEEDS_LISTING', 'access.detect': 'ACCESS_NEEDS_WORKER', 'access.session': 'HOOKS_NOT_RUNNING' };
     for (const [id, reason] of Object.entries(reasons)) assert.equal(byId[id].reasonCode, reason, id);
     const record = JSON.parse(await readFile(result.record, 'utf8'));
     assert.equal(record.features.find((item) => item.featureId === 'hooks.route').status, 'unsupported');

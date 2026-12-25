@@ -1807,6 +1807,110 @@ async function definitionRedefined(ctx: StubCaseContext): Promise<StubCaseResult
   });
 }
 
+/**
+ * A subagent routed by the installed shim itself: the temp profile's copy is pointed at a stand-in
+ * launcher that answers the task call with a route, and put back afterwards.
+ */
+async function definitionSubagentRoute(ctx: StubCaseContext): Promise<StubCaseResult> {
+  const id = 'opencode.subagent-route';
+  const script = spawnOnce('subagent', { agent: 'general', description: 'Jevris probe', prompt: 'Reply with the single word ok.' });
+  return withStub(ctx, { script }, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    const config = ctx.env['XDG_CONFIG_HOME'] ?? join(ctx.profile, '.config');
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    const shim = join(config, 'opencode', 'plugins', 'jevris.js');
+    let original: string;
+    try {
+      original = await readFile(shim, 'utf8');
+    } catch {
+      return result(id, false, 'SHIM_MISSING', 'the installed shim is missing');
+    }
+    const runtime = /^const JEVRIS_RUNTIME = .*;$/m;
+    if (!runtime.test(original)) return result(id, false, 'SHIM_SHAPE', 'the installed shim has no runtime line');
+    const launcher = join(work, 'route-launcher.mjs');
+    const answer = JSON.stringify({ route: { providerID: DEFINITION_PROVIDER, modelID: ROUTE_CASE_MODELS.routed } });
+    await writeFile(launcher, [
+      "let text = '';",
+      "process.stdin.on('data', (chunk) => { text += chunk; });",
+      "process.stdin.on('end', () => {",
+      '  const native = JSON.parse(text);',
+      `  if (native.hookKey === 'tool.execute.before' && native.input && native.input.tool === 'task') process.stdout.write(${JSON.stringify(answer)});`,
+      '});',
+      '',
+    ].join('\n'));
+    await writeFile(shim, original.replace(runtime, () => `const JEVRIS_RUNTIME = ${JSON.stringify({ node: process.execPath, launcher })};`));
+    try {
+      const env = { ...profile.env, OPENCODE_CONFIG_CONTENT: definitionConfig(stub), OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+      const ran = await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', '--model', `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, '--format', 'json', PROMPT], ctx.timeoutMs ?? STUB_CASE_TIMEOUT_MS, env, { cwd: work }); // path-hygiene: allow provider/model id, not a path
+      const missed = stubMiss(id, stub.requests(), ran.code);
+      if (missed !== null) return missed;
+      const [main, ...later] = agentRequests(stub.requests());
+      if (main === undefined || later.length === 0) return result(id, false, 'SUBAGENT_NOT_STARTED', 'the scripted subagent call started no subagent request');
+      if (!later.some((item) => item.model === ROUTE_CASE_MODELS.routed)) return result(id, false, 'ROUTE_IGNORED', `no request after the first asked for ${ROUTE_CASE_MODELS.routed}`);
+      if (main.model !== ROUTE_CASE_MODELS.session || !later.some((item) => item.model === ROUTE_CASE_MODELS.session)) return result(id, false, 'PARENT_MOVED', 'the session did not keep its own model');
+      return result(id, true, null, `the installed shim ran the subagent on ${ROUTE_CASE_MODELS.routed} while the session stayed on ${ROUTE_CASE_MODELS.session}`);
+    } finally {
+      await writeFile(shim, original);
+    }
+  });
+}
+
+/**
+ * A turn ends on a scripted 402, and the installed shim itself (pointed at a stand-in launcher
+ * that only records) must forward it as a session.error the adapter reads.
+ */
+async function definitionSessionError(ctx: StubCaseContext): Promise<StubCaseResult> {
+  const id = 'opencode.session.error';
+  return withStub(ctx, { script: () => accessErrorReply('anthropic', 'credit', Date.now()) }, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    const config = ctx.env['XDG_CONFIG_HOME'] ?? join(ctx.profile, '.config');
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    const shim = join(config, 'opencode', 'plugins', 'jevris.js');
+    let original: string;
+    try {
+      original = await readFile(shim, 'utf8');
+    } catch {
+      return result(id, false, 'SHIM_MISSING', 'the installed shim is missing');
+    }
+    const runtime = /^const JEVRIS_RUNTIME = .*;$/m;
+    if (!runtime.test(original)) return result(id, false, 'SHIM_SHAPE', 'the installed shim has no runtime line');
+    const launcher = join(work, 'error-launcher.mjs');
+    const marker = join(work, 'error-events.jsonl');
+    await rm(marker, { force: true });
+    await writeFile(launcher, [
+      "import { appendFileSync } from 'node:fs';",
+      "let text = '';",
+      "process.stdin.on('data', (chunk) => { text += chunk; });",
+      "process.stdin.on('end', () => {",
+      '  const event = JSON.parse(text).event;',
+      "  if (!event || event.type !== 'session.error') return;",
+      '  const error = event.properties.error;',
+      `  appendFileSync(${JSON.stringify(marker)}, JSON.stringify({ event: 'session.error', code: error.name, statusCode: error.data.statusCode ?? null, keys: Object.keys(error.data) }) + '\\n');`,
+      '});',
+      '',
+    ].join('\n'));
+    await writeFile(shim, original.replace(runtime, () => `const JEVRIS_RUNTIME = ${JSON.stringify({ node: process.execPath, launcher })};`));
+    try {
+      const env = { ...profile.env, OPENCODE_CONFIG_CONTENT: definitionConfig(stub), OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+      const bound = accessBound(ctx);
+      const ran = await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', '--model', `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, '--format', 'json', PROMPT], bound, env, { cwd: work }); // path-hygiene: allow provider/model id, not a path
+      const timedOut = keptRetrying(id, ran, bound);
+      if (timedOut !== null) return timedOut;
+      const missed = stubMiss(id, stub.requests(), ran.code);
+      if (missed !== null) return missed;
+      // The record is written by a process the shim started, which may outlive the run briefly.
+      let records = await readAccessProbeRecords(marker);
+      for (let i = 0; i < 20 && records.length === 0; i += 1) {
+        await new Promise<void>((resolve) => setTimeout(() => resolve(), 100));
+        records = await readAccessProbeRecords(marker);
+      }
+      return sessionErrorVerdict(id, 'opencode', records, ran, Date.now());
+    } finally {
+      await writeFile(shim, original);
+    }
+  });
+}
+
 /** The OpenCode 2 cases: the context hook's text, and a same-provider model.resolve route. */
 export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<StubCaseResult[]> {
   const transform = 'opencode.system-transform';
@@ -1833,6 +1937,8 @@ export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<Stub
         : result(route, false, 'ROUTE_IGNORED', `first turn asked for ${first.join(', ') || 'nothing'}; the next for ${later.join(', ') || 'nothing'}`);
     }, FOLLOW_UP_PROMPT),
     () => definitionRedefined(ctx),
+    () => definitionSubagentRoute(ctx),
+    () => definitionSessionError(ctx),
   ];
   const out: StubCaseResult[] = [];
   for (const run of cases) {

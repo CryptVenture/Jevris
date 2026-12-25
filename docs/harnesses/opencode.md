@@ -7,17 +7,18 @@ Windows. Every command below is in `jevris help`.
 or later, renders the plugin as a default `{ id, setup, server }` export. Run `jevris install`
 again after upgrading from 1.x. On 2.x, `jevris certify --harness opencode` starts a private
 `opencode serve` in a throwaway profile (never your background service; no model call) and can
-certify `plugin.install`, `mcp.tools`, `skills.discovery`, `hooks.observe`, `hooks.context` and
-`session.route`; the last two run real turns against a loopback stub provider. On 2.x a route is
-applied at `experimental.model.resolve`, only to a model of the same provider as the session's. No route is
-written to a provider a project config redefines under `provider` or `providers`, in any folder
-from the session's up to the filesystem root, as OpenCode 2 loads them; `session.route` certifies
-only when the `opencode.session-route-redefined` case passes.
-The other features are `unsupported`, each with its reason: subagent routing
-(`SUBAGENT_ROUTE_NOT_PORTED`), owned workers (`WORKER_NOT_PORTED`), serving-host listing and
-routes (`HOST_LISTING_NOT_PORTED`, `ROUTE_HOST_SAME_PROVIDER_ONLY`), access-limit detection
-(`ACCESS_NOT_PORTED`), and model listing while `opencode models` writes its database
-(`LISTING_SIDE_EFFECT`). 2.x has no hook for commands.
+certify `plugin.install`, `mcp.tools`, `skills.discovery`, `hooks.observe`, `hooks.context`,
+`hooks.route`, `session.route` and `access.session`; all but the first four run real turns against
+a loopback stub provider. On 2.x a route is applied at `experimental.model.resolve`, only to a
+model of the same provider as the session's. No route is written to a provider a project config
+redefines under `provider` or `providers`, in any folder from the session's up to the filesystem
+root, as OpenCode 2 loads them; both route features certify only when the
+`opencode.session-route-redefined` case passes. The other features are `unsupported`: owned
+workers (`WORKER_NOT_PORTED`), access-limit detection in a worker's output
+(`ACCESS_NEEDS_WORKER`), and model listing, serving hosts and serving-host routes
+(`LISTING_CANNOT_SEE_USER_PROVIDERS`, `ROUTE_HOST_NEEDS_LISTING`): `opencode models` writes its
+database, which Jevris allows only in a temp profile, and that profile has none of your providers.
+2.x has no hook for commands.
 
 ## Install
 
