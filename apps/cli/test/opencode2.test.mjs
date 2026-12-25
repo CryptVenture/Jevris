@@ -60,8 +60,11 @@ async function runPlugin(dir, routed) {
   await writeFile(script, launcher(log, routed));
   const template = await readFile(join(root, 'plugins', 'shared', 'shim.js'), 'utf8');
   const text = renderShimPlugin(template, { harness: 'opencode', launcher: 'opencode', exportForm: 'definition' })
+    // These tests check routing, not latency: a slow runner's node start must not miss the 300 ms deadline.
+    .replace('const MESSAGE_TIMEOUT_MS = 300;', 'const MESSAGE_TIMEOUT_MS = 30000;')
     .replace('const JEVRIS_RUNTIME = null;', `const JEVRIS_RUNTIME = ${JSON.stringify({ node: process.execPath, launcher: script })};`);
   const file = join(dir, 'jevris.mjs');
+  assert.ok(text.includes('const MESSAGE_TIMEOUT_MS = 30000;'), 'the shim deadline was not lengthened');
   await writeFile(file, text);
   const hooks = {};
   const register = (domain) => async (name, run) => { hooks[`${domain}.${name}`] = run; };
