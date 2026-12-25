@@ -125,27 +125,32 @@ test('content at a path a frame names is never read into the store, the log or a
   });
 });
 
-/** The symlink step needs a privilege on Windows, so this case is registered on POSIX only. */
-if (posix) {
-  test('a key file swapped for a symlink to a planted key makes the client fail closed (GOV-14, IPC-03)', async () => {
-    const home = tempHome();
-    const started = await startDaemon({ home, packageOps: false, idleMs: 0, store: false, log: () => undefined, limits: { budgetMs: { hot: 60_000, background: 60_000 } } });
-    assert.equal(started.ok, true, started.ok ? '' : started.message);
+/** Making a symlink needs a privilege on Windows; without it the case is skipped there and the threat record says it did not pass. */
+test('a key file swapped for a symlink to a planted key makes the client fail closed (GOV-14, IPC-03)', async (t) => {
+  const home = tempHome();
+  const started = await startDaemon({ home, packageOps: false, idleMs: 0, store: false, log: () => undefined, limits: { budgetMs: { hot: 60_000, background: 60_000 } } });
+  assert.equal(started.ok, true, started.ok ? '' : started.message);
+  try {
+    const files = runtimeFiles({ home });
+    assert.equal((await sidecarRequest({ home, op: 'ping', scope: 'cli', body: {} })).ok, true);
+    const planted = join(home, 'planted-key');
+    writeFileSync(planted, readFileSync(files.key('cli')), { mode: 0o600 });
+    renameSync(files.key('cli'), `${files.key('cli')}.real`);
     try {
-      const files = runtimeFiles({ home });
-      assert.equal((await sidecarRequest({ home, op: 'ping', scope: 'cli', body: {} })).ok, true);
-      const planted = join(home, 'planted-key');
-      writeFileSync(planted, readFileSync(files.key('cli')), { mode: 0o600 });
-      renameSync(files.key('cli'), `${files.key('cli')}.real`);
       symlinkSync(planted, files.key('cli'));
-      const viaLink = await sidecarRequest({ home, op: 'ping', scope: 'cli', body: {} });
-      assert.equal(viaLink.ok, false, 'a symlinked key file was trusted');
-    } finally {
-      await started.daemon.stop('test');
-      rmSync(home, { recursive: true, force: true });
+    } catch (error) {
+      // A POSIX account can always make the link, so a failure there is a real failure.
+      if (posix) throw error;
+      t.skip('this account cannot create symlinks (Windows without Developer Mode)');
+      return;
     }
-  });
-}
+    const viaLink = await sidecarRequest({ home, op: 'ping', scope: 'cli', body: {} });
+    assert.equal(viaLink.ok, false, 'a symlinked key file was trusted');
+  } finally {
+    await started.daemon.stop('test');
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test('an endpoint file rewritten to point at a squatter makes the client fail closed and send it nothing (GOV-14, IPC-03, IPC-05)', async () => {
   const home = tempHome();

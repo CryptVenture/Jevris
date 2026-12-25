@@ -4,6 +4,9 @@ Versions follow [semantic versioning](https://semver.org). Releases are publishe
 
 ## Unreleased
 
+- OpenCode 2.x is not supported yet (its plugin API changed): `jevris certify --harness opencode` now records every feature as unsupported with `HARNESS_MAJOR_UNSUPPORTED` instead of probing it. OpenCode 1.x is unchanged.
+- Security: the lockfile now resolves patched releases of the packages with open advisories (`cross-spawn` 7.1.2, `body-parser` 2.4.0, `qs` 6.17.2, `hono` 4.13.28, `@hono/node-server` 2.2.0, `ip-address` 10.7.8, `fast-uri` 3.1.9). Only `fast-uri` is in what Jevris ships (bundled with Ajv); the others come with the optional Claude Agent SDK and the MCP development dependency, which an install resolves itself.
+- The threat-model record can pass `symlink-race` on Windows: the symlinked key file test now runs there when the account can make a symlink.
 - Packages updated: `@typesafe-ai/sdk` 0.7.0 (needs Node 22; request compression is turned off so the egress screen still reads each request; the SDK now refuses some malformed questions before sending), `better-sqlite3` 13.2.0 (SQLite 3.54.1), `@napi-rs/keyring` 2.1.3, `@anthropic-ai/claude-agent-sdk` 0.3.358 (optional peer), its companions `@anthropic-ai/sdk` 1.25.0, `@modelcontextprotocol/sdk` 1.32.3 and `zod` 4.6.7, TypeScript 7.1.2, and the pinned GitHub Actions. The supported Node versions and platforms are unchanged.
 - The pinned decision model is now `jev-1.16.0` (was `jev-1.13.0`), TypeSafe's first long-term-support model, after both live suites ran against it. Costs are estimated at the standard $0.042 per million input tokens, not the introductory $0.021 that ends on 31 December 2026. Configuration files that name `jev-1.13.0` still load; the engine requests the pin. Measurements quoted for `jev-1.13.0` in the documentation are of that model.
 
