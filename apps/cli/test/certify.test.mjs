@@ -157,22 +157,27 @@ test('certify antigravity: the throwaway profile gets the hook group enabled, so
   });
 });
 
-test('certify opencode 2: a major the plugin is not written for is recorded unsupported, and only --version and help run', async () => {
+test('certify opencode 2: the served checks certify what passed; the rest stays unsupported', async () => {
   await withHome(async (home) => {
     const ran = [];
     const fake = stub('opencode', (line) => {
       ran.push(line);
       return line === '--version' ? { stdout: 'opencode v2.6.6\n' } : {};
     });
-    const result = await certifyHarness({ home, harness: 'opencode', json: false, root, cli: fake.cli });
+    const skills = SKILL_NAMES.map((name) => `jevris-${name}`);
+    const served = async () => ({ loaded: true, observed: false, mcpConnected: true, skills, detail: 'plugin set up in serve' });
+    const result = await certifyHarness({ home, harness: 'opencode', json: false, root, cli: fake.cli, serveDefinitions: served });
     assert.equal(result.ok, false);
     assert.equal(result.harnessVersion, '2.6.6', result.error);
     assert.deepEqual(ran.filter((line) => line !== '--version' && !line.endsWith('--help')), []);
     assert.ok(result.features.length > 0, result.error);
     assert.notEqual(result.record, null, result.error);
-    for (const item of result.features) assert.equal(item.reasonCode, 'HARNESS_MAJOR_UNSUPPORTED', item.featureId);
+    const byId = Object.fromEntries(result.features.map((item) => [item.featureId, item]));
+    for (const id of ['plugin.install', 'mcp.tools', 'skills.discovery']) assert.equal(byId[id].passed, true, `${id}: ${byId[id].detail}`);
+    assert.equal(byId['hooks.observe'].reasonCode, 'HOOK_NOT_LOADED', 'no live event, no certification');
+    for (const id of ['hooks.context', 'hooks.route', 'session.route', 'models.list', 'worker.route']) assert.equal(byId[id].reasonCode, 'HARNESS_MAJOR_UNSUPPORTED', id);
     const record = JSON.parse(await readFile(result.record, 'utf8'));
-    assert.equal(record.features.every((item) => item.status === 'unsupported'), true);
+    assert.equal(record.features.find((item) => item.featureId === 'hooks.route').status, 'unsupported');
   });
 });
 

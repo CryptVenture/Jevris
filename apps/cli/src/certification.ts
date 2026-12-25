@@ -182,7 +182,7 @@ export interface FeatureCheck {
   readonly detail: string;
 }
 
-interface LiveContext {
+export interface LiveContext {
   readonly harness: GlobalHarness;
   readonly cli: HarnessCli;
   readonly env: { readonly [key: string]: string };
@@ -596,6 +596,8 @@ export interface CertifyOptions {
    * provider. `false` skips them; tests may pass their own runner. They report and gate nothing yet.
    */
   readonly stubCases?: false | ((ctx: StubCaseContext) => Promise<readonly StubCaseResult[]>);
+  /** The `serve` of a newer OpenCode major; tests inject it, so none starts a server. */
+  readonly serveDefinitions?: (ctx: LiveContext) => Promise<ServedChecks>;
 }
 
 export interface CertifyResult {
@@ -657,23 +659,108 @@ export async function compatibilityRule(root: string, harness: GlobalHarness): P
 }
 
 /**
- * The newest major version of a harness whose plugin API Jevris's plugin is written for, for the
- * harnesses that replaced theirs. OpenCode 2 loads only `{ id, setup }` plugins, so Jevris's
- * hooks do not run there, and its commands drop `debug skill` and `serve` sessions and start a
- * background service on a fixed port. A newer major is recorded as unsupported, unprobed.
+ * The newest major version of a harness with the 1.x surfaces the full checks use. OpenCode 2
+ * replaced them (plugin API, `debug skill`, `serve` routes, a background service on a fixed
+ * port), so a newer major gets the checks ported to it and every other feature is unsupported.
  */
-const PLUGIN_API_MAJOR: Partial<Readonly<Record<GlobalHarness, number>>> = { opencode: 1 };
+const FULL_CHECK_MAJOR: Partial<Readonly<Record<GlobalHarness, number>>> = { opencode: 1 };
 
-export function pluginApiUnsupported(harness: GlobalHarness, version: string): boolean {
-  const newest = PLUGIN_API_MAJOR[harness];
+export function newerHarnessMajor(harness: GlobalHarness, version: string): boolean {
+  const newest = FULL_CHECK_MAJOR[harness];
   return newest !== undefined && Number.parseInt(version, 10) > newest;
 }
 
-/** Every feature the harness's manifest names, unsupported because of the harness's major. */
-async function unportedFeatures(root: string, harness: GlobalHarness, version: string): Promise<FeatureCheck[]> {
-  const manifest = parseHarnessManifest(await readFile(join(root, 'plugins', harness, 'harness.json'), 'utf8'), harness).manifest;
-  const detail = `${harness} ${version}: Jevris's plugin supports up to major ${PLUGIN_API_MAJOR[harness]}; nothing was probed`;
-  return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => feature(id, false, 'HARNESS_MAJOR_UNSUPPORTED', detail));
+/** What one `serve` of an OpenCode 2 profile showed. */
+export interface ServedChecks {
+  /** The plugin's setup ran to its end, so every hook registration was accepted. */
+  readonly loaded: boolean;
+  /** A live session event reached the plugin's hooks. */
+  readonly observed: boolean;
+  readonly mcpConnected: boolean;
+  readonly skills: readonly string[];
+  readonly detail: string;
+}
+
+/**
+ * OpenCode 2: a private `serve` (its own port and password, never the background service) in the
+ * temp profile; one session with no prompt, so no model call; the server's own MCP and skill
+ * lists; and markers written into the temp copy of the shim.
+ */
+export async function serveDefinitionProfile(ctx: LiveContext): Promise<ServedChecks> {
+  const none = (detail: string): ServedChecks => ({ loaded: false, observed: false, mcpConnected: false, skills: [], detail });
+  const shim = join(ctx.profile, '.config', 'opencode', 'plugins', 'jevris.js');
+  const marker = join(ctx.profile, 'jevris-shim-marker');
+  let original: string;
+  try {
+    original = await readFile(shim, 'utf8');
+  } catch {
+    return none('the installed shim is missing');
+  }
+  const ready = 'return () => stop.abort();';
+  const forwarded = 'await hooks.event({ event: { type, properties } });';
+  if (!original.includes(ready) || !original.includes(forwarded)) return none('the installed shim has an unexpected shape');
+  const mark = (text: string): string => `__jevrisMark(${JSON.stringify(marker)}, ${JSON.stringify(`${text}\n`)});`;
+  await writeFile(shim, `import { appendFileSync as __jevrisMark } from 'node:fs';\n${original.replace(ready, `${mark('ready')} ${ready}`).replace(forwarded, `${forwarded} ${mark('event')}`)}`);
+  await appendFile(marker, '');
+  const port = 40000 + Math.floor(Math.random() * 9000);
+  const base = `http://127.0.0.1:${port}`; // path-hygiene: allow loopback URL, not a file path
+  const password = `jevris-${Date.now()}-${Math.floor(Math.random() * 1e12)}`;
+  const env = { ...ctx.env, OPENCODE_SERVER_PASSWORD: password, OPENCODE_DISABLE_AUTOUPDATE: '1' };
+  const server = launchTree(LAUNCHER[ctx.harness], ['serve', '--port', String(port), '--hostname', '127.0.0.1'], { env, cwd: ctx.profile });
+  const headers = { authorization: `Basic ${(globalThis as unknown as { btoa(text: string): string }).btoa(`opencode:${password}`)}`, 'content-type': 'application/json' };
+  const where = `location%5Bdirectory%5D=${encodeURIComponent(ctx.profile)}`;
+  const list = async (path: string): Promise<readonly Record<string, unknown>[]> => {
+    try {
+      const answer = (await fetch(`${base}${path}?${where}`, { headers })) as unknown as { json(): Promise<unknown> }; // path-hygiene: allow loopback URL, not a file path
+      const body = (await answer.json()) as { data?: unknown };
+      return Array.isArray(body.data) ? (body.data as Record<string, unknown>[]) : [];
+    } catch {
+      return [];
+    }
+  };
+  try {
+    if (server.pid === undefined) return none('serve was not started');
+    let mcpConnected = false;
+    let skills: string[] = [];
+    let seen = '';
+    let session = false;
+    for (let i = 0; i < 60; i += 1) {
+      const servers = await list('/api/mcp');
+      mcpConnected = servers.some((item) => item['name'] === 'jevris' && (item['status'] as { status?: unknown } | undefined)?.status === 'connected');
+      skills = (await list('/api/skill')).map((item) => item['id']).filter((id): id is string => typeof id === 'string');
+      seen = await readFile(marker, 'utf8');
+      if (!session && seen.includes('ready')) {
+        const made = await fetch(`${base}/api/session`, { method: 'POST', headers, body: JSON.stringify({ location: { directory: ctx.profile } }) }).catch(() => null); // path-hygiene: allow loopback URL, not a file path
+        session = made?.ok === true;
+      }
+      if (mcpConnected && seen.includes('event') && skills.some((id) => id.startsWith('jevris-'))) break;
+      await sleep(500);
+    }
+    const loaded = seen.includes('ready');
+    return { loaded, observed: seen.includes('event'), mcpConnected, skills, detail: loaded ? 'plugin set up in serve' : 'plugin not set up in serve' };
+  } finally {
+    server.kill();
+    await server.done;
+    await writeFile(shim, original);
+  }
+}
+
+/** The manifest's features for a newer major: the ported checks, the rest unsupported. */
+async function definitionFeatures(ctx: LiveContext, root: string, version: string, served: ServedChecks): Promise<FeatureCheck[]> {
+  const manifest = parseHarnessManifest(await readFile(join(root, 'plugins', ctx.harness, 'harness.json'), 'utf8'), ctx.harness).manifest;
+  const expected = SKILL_NAMES.map((name) => `jevris-${name}`);
+  const missing = expected.filter((name) => served.skills.filter((id) => id === name).length !== 1);
+  const unprefixed = served.skills.filter((id) => (SKILL_NAMES as readonly string[]).includes(id));
+  const skillsOk = missing.length === 0 && unprefixed.length === 0;
+  const hookSmoke = smokeOk(ctx.install, 'hook');
+  const ported: readonly FeatureCheck[] = [
+    feature('plugin.install', served.loaded, 'PLUGIN_NOT_LOADED', served.detail),
+    feature('mcp.tools', served.mcpConnected && smokeOk(ctx.install, 'mcp'), 'MCP_NOT_CONNECTED', served.mcpConnected ? 'jevris connected' : 'jevris not connected'),
+    feature('skills.discovery', skillsOk, 'SKILLS_NOT_DISCOVERED', skillsOk ? `all ${expected.length} jevris-* skills` : `missing ${missing.join(', ')}; unprefixed ${unprefixed.join(', ')}`),
+    feature('hooks.observe', served.observed && hookSmoke, 'HOOK_NOT_LOADED', served.observed ? 'a live session event reached the hooks' : 'no live event reached the hooks'),
+  ];
+  const detail = `${ctx.harness} ${version}: this check is not ported to major ${Number.parseInt(version, 10)}`;
+  return CERTIFICATION_FEATURES.filter((id) => manifest?.features?.includes(id) === true).map((id) => ported.find((item) => item.featureId === id) ?? feature(id, false, 'HARNESS_MAJOR_UNSUPPORTED', detail));
 }
 
 /**
@@ -786,8 +873,9 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const profileHooks = options.harness === 'antigravity' ? async (): Promise<boolean> => true : undefined;
     const install = await installGlobal({ home: profile, root: options.root, harness: options.harness, cli, env, ...(harnessHome === null ? {} : { harnessHome }) }, profileHooks);
     if (!install.ok) return { ...base, harnessVersion, error: `install into the temp profile failed: ${install.error ?? install.status}` };
-    const unported = pluginApiUnsupported(options.harness, harnessVersion);
-    const live = unported ? [] : await liveFeatureChecks({ harness: options.harness, cli, env, profile, install });
+    const unported = newerHarnessMajor(options.harness, harnessVersion);
+    const liveContext: LiveContext = { harness: options.harness, cli, env, profile, install };
+    const live = unported ? [] : await liveFeatureChecks(liveContext);
     const policies = options.policies ?? (options.harness === 'claude' ? await managedHookPolicies() : []);
     // worker.route: the help lists every flag the worker passes, and the port passes its nine
     // cases against a stand-in in the temp profile. No model call; pending first use.
@@ -805,7 +893,7 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     // hooks.route needs its K2 case, for example.
     const stubCases = unported || options.stubCases === false ? [] : await (options.stubCases ?? runStubCases)({ harness: options.harness, cli, env, profile, hookEntry: hook });
     const features = unported
-      ? await unportedFeatures(options.root, options.harness, harnessVersion)
+      ? await definitionFeatures(liveContext, options.root, harnessVersion, await (options.serveDefinitions ?? serveDefinitionProfile)(liveContext))
       : recordFeatures({ harness: options.harness, live, extra: [workerFeature, ...listingFeature], stubCases, policies });
     const launched = hook === null ? new Map() : await launcherCases({ harness: options.harness, node: process.execPath, hook, home: profile });
     const cases = mergeCases(adapterCases(options.harness), launched);

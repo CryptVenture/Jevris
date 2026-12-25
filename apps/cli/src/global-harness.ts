@@ -59,7 +59,7 @@ import {
 import { appendTomlBlock, hasTomlTable, tomlString } from './toml-edit.js';
 import { deleteJevrisData } from './uninstall.js';
 import { runInstallSmoke, type SmokeResult } from './install-smoke.js';
-import { refreshHarnessVersions } from './harness-versions.js';
+import { probeHarnessVersion, refreshHarnessVersions } from './harness-versions.js';
 import { walkPrivate } from './private-tighten.js';
 import { planLauncher, removeCommand, repointLauncher, writeLauncher, type CommandPlace, type RegExec } from './command-launcher.js';
 
@@ -644,6 +644,16 @@ export function substituteShim(text: string, launcher: string): string | null {
   return lines.join('\n');
 }
 
+/**
+ * True when the installed harness loads only `{ id, setup }` plugins: OpenCode 2 and later. A
+ * version that cannot be read keeps the manifest's export form.
+ */
+async function loadsDefinitions(ctx: Ctx, harness: 'kilocode' | 'opencode'): Promise<boolean> {
+  if (harness !== 'opencode' || (ctx.cli === defaultHarnessCli && !liveHarnessAllowed())) return false;
+  const version = await probeHarnessVersion(harness, ctx.cli, ctx.env);
+  return version !== null && Number.parseInt(version, 10) >= 2;
+}
+
 async function planShimHarness(txn: InstallTxn, ctx: Ctx, harness: 'kilocode' | 'opencode'): Promise<void> {
   const pair = ctx.pair;
   // Every place comes from the harness's manifest, plugins/<harness>/harness.json.
@@ -655,7 +665,8 @@ async function planShimHarness(txn: InstallTxn, ctx: Ctx, harness: 'kilocode' | 
   const plugin = await bounded(pair, manifestRel(ctx, manifest.plugin.path));
   const configFile = await preferJsonc(pair, manifestRel(ctx, mcp.dir), mcp.file);
   const shimTemplate = await readText(join(ctx.readRoot, ...template.split('/')), 262144);
-  const shim = shimTemplate === null ? null : renderShimPlugin(shimTemplate, { harness, launcher: manifest.launcher, exportForm });
+  const form = (await loadsDefinitions(ctx, harness)) ? 'definition' : exportForm;
+  const shim = shimTemplate === null ? null : renderShimPlugin(shimTemplate, { harness, launcher: manifest.launcher, exportForm: form });
   if (shim === null) fail(`the runtime has no valid ${harness} plugin template; reinstall the package`);
   const substituted = substituteShim(shim, entry(ctx, 'hook'));
   if (substituted === null) fail(`the ${harness} plugin in the runtime has no runtime line; reinstall the package`);

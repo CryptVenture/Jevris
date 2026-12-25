@@ -3,11 +3,14 @@
 This guide covers the OpenCode CLI (`opencode`, tested with 1.18.32) on macOS, Linux and
 Windows. Every command below is in `jevris help`.
 
-**OpenCode 2.x is not supported yet.** OpenCode 2 loads only `{ id, setup }` plugins, so the
-Jevris plugin and its hooks do not run there. `jevris certify --harness opencode` records every
-feature as `unsupported` with `HARNESS_MAJOR_UNSUPPORTED` and runs only `opencode --version` and the worker's help check.
-Jevris therefore neither routes nor lists models on 2.x. The installer still writes its MCP
-entry and skills; whether OpenCode 2 uses them is not certified.
+**OpenCode 2.x is partly supported.** The installer reads `opencode --version` and, for major 2
+or later, renders the plugin as a default `{ id, setup, server }` export. Run `jevris install`
+again after upgrading from 1.x. On 2.x, `jevris certify --harness opencode` starts a private
+`opencode serve` in a throwaway profile (never your background service; no model call) and can
+certify `plugin.install`, `mcp.tools`, `skills.discovery` and `hooks.observe`. Every other
+feature is `unsupported` with `HARNESS_MAJOR_UNSUPPORTED`: context lines, subagent and session
+routing, model listing, owned workers and access-limit detection are not ported to 2.x. A 2.x
+prompt names no model, so the plugin routes nothing there, and 2.x has no hook for commands.
 
 ## Install
 

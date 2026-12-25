@@ -17,12 +17,100 @@ export const SHIM_PLACEHOLDERS = {
   exports: '// @JEVRIS_EXPORTS@',
 } as const;
 
+/**
+ * OpenCode 2's plugin (`setup`), as a translation onto the hooks `server` returns, so both majors
+ * share one implementation. Checked against OpenCode 2.6.6's `@opencode/plugin` types. It routes
+ * nothing: a 2.x prompt carries no model, so chat.message never asks for a turn route. Tool names
+ * and arguments are renamed to the ones the adapter reads (shell, subagent, path).
+ */
+function DEFINITION_EXPORT(): string {
+  return `const V2_TOOLS = { shell: 'bash', subagent: 'task', patch: 'apply_patch' };
+const V2_EVENTS = {
+  'session.created': 'session.created', 'session.idle': 'session.idle', 'session.deleted': 'session.deleted',
+  'permission.asked': 'permission.asked', 'permission.replied': 'permission.replied', 'file.edited': 'file.edited',
+};
+
+function v2Tool(event) {
+  const tool = Object.hasOwn(V2_TOOLS, event.tool) ? V2_TOOLS[event.tool] : event.tool;
+  const args = event.input !== null && typeof event.input === 'object' ? { ...event.input } : {};
+  if (typeof args.path === 'string' && args.filePath === undefined) args.filePath = args.path;
+  if (tool === 'task' && typeof args.agent === 'string') args.subagent_type = args.agent;
+  return { tool, args, sessionID: event.sessionID, callID: event.id };
+}
+
+function v2Text(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map((part) => (part !== null && typeof part === 'object' && typeof part.text === 'string' ? part.text : '')).join('\\n');
+  return '';
+}
+
+const setup = async (ctx) => {
+  let location;
+  try {
+    location = await ctx.location.get();
+  } catch {
+    location = undefined;
+  }
+  const hooks = await server({ directory: location?.directory, worktree: location?.project?.directory });
+  if (hooks.event === undefined) return undefined;
+  await ctx.tool.hook('execute.before', async (event) => {
+    const call = v2Tool(event);
+    await hooks['tool.execute.before']({ tool: call.tool, sessionID: call.sessionID, callID: call.callID }, { args: call.args });
+  });
+  await ctx.tool.hook('execute.after', async (event) => {
+    const call = v2Tool(event);
+    const input = { tool: call.tool, sessionID: call.sessionID, callID: call.callID, args: call.args };
+    if (event.status === 'error') {
+      const part = { type: 'tool', id: event.id, sessionID: event.sessionID, callID: event.id, tool: call.tool, state: { status: 'error', error: event.error?.message ?? String(event.error), input: call.args } };
+      await hooks.event({ event: { type: 'message.part.updated', properties: { part } } });
+      return;
+    }
+    const output = event.result?.output;
+    const metadata = output !== null && typeof output === 'object' && typeof output.exit === 'number' ? { exit: output.exit } : {};
+    await hooks['tool.execute.after'](input, { title: '', output: v2Text(event.result?.content ?? output?.output), metadata });
+  });
+  await ctx.session.hook('prompt', async (event) => {
+    const message = { id: event.messageID, sessionID: event.sessionID, role: 'user' };
+    await hooks['chat.message']({ sessionID: event.sessionID, messageID: event.messageID }, { message, parts: [{ type: 'text', text: event.prompt?.text ?? '' }] });
+  });
+  await ctx.session.hook('context', async (event) => {
+    const lines = [];
+    await hooks['experimental.chat.system.transform']({ sessionID: event.sessionID }, { system: lines });
+    for (const text of lines) event.system.push({ type: 'text', text });
+  });
+  await ctx.session.hook('compaction', async (event) => {
+    const output = { context: [] };
+    await hooks['experimental.session.compacting']({ sessionID: event.sessionID }, output);
+    for (const text of output.context) event.system.push({ type: 'text', text });
+  });
+  const stop = new AbortController();
+  void (async () => {
+    try {
+      for await (const event of ctx.event.subscribe({ signal: stop.signal })) {
+        const type = Object.hasOwn(V2_EVENTS, event.type) ? V2_EVENTS[event.type] : undefined;
+        if (type === undefined) continue;
+        const data = event.data ?? {};
+        const properties = type === 'session.created' ? { info: { id: data.sessionID, parentID: data.parentID, directory: data.location?.directory } } : type === 'session.deleted' ? { info: { id: data.sessionID } } : data;
+        await hooks.event({ event: { type, properties } });
+      }
+    } catch {
+      // Observation never interrupts the harness.
+    }
+  })();
+  return () => stop.abort();
+};
+
+export default { id: 'jevris', setup, server };`;
+}
+
 /** The export line each loader reads, by the manifest's `plugin.export` form. */
 export const SHIM_EXPORTS = {
   // Kilo loads a PluginModule default export: { id, server }.
   default: "export default { id: 'jevris', server };",
   // OpenCode calls every exported function of a plugin file, so this file exports one.
   named: 'export const JevrisPlugin = server;',
+  // OpenCode 2 loads only a default { id, setup }; `server` is kept for OpenCode 1.18.29+.
+  definition: DEFINITION_EXPORT(),
 } as const;
 
 /** The harness values a rendered plugin needs; they come from plugins/<harness>/harness.json. */
