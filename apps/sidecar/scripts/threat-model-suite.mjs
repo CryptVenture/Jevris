@@ -91,6 +91,23 @@ export function tapOutcomes(tap) {
   return outcomes;
 }
 
+/** Each failed test's name and node's TAP diagnostic block, capped, so a CI log says why a case failed. */
+export function tapFailures(tap, limit = 40) {
+  const failures = [];
+  let block = null;
+  for (const line of tap.split(/\r?\n/)) {
+    const match = /^\s*not ok \d+ - (.*)$/.exec(line);
+    if (match !== null) {
+      block = [`not ok: ${match[1]}`];
+      failures.push(block);
+    } else if (block !== null) {
+      if (line.trim() === '...') block = null;
+      else if (block.length <= limit) block.push(line);
+    }
+  }
+  return failures.map((lines) => lines.join('\n'));
+}
+
 /** The payload cases for `os` from the per-test outcomes. */
 export function caseResults(outcomes, os) {
   return Object.entries(CASE_TESTS).map(([id, spec]) => {
@@ -147,7 +164,8 @@ export async function main(argv) {
   const contracts = await import(pathToFileURL(join(repoRoot, 'packages', 'contracts', 'dist', 'index.js')).href);
   const os = process.platform;
   if (!['darwin', 'linux', 'win32'].includes(os)) throw new Error(`unsupported OS ${os}`);
-  const cases = caseResults(tapOutcomes(runTests()), os);
+  const tap = runTests();
+  const cases = caseResults(tapOutcomes(tap), os);
   const meta = evidence.meta({ version: options.version ?? undefined, commit: options.commit ?? undefined }, 'threat-model-suite');
   const record = contracts.releaseEvidence({
     kind: 'threat-model-suite',
@@ -162,6 +180,7 @@ export async function main(argv) {
   mkdirSync(dirname(options.out), { recursive: true });
   writeFileSync(options.out, `${JSON.stringify(record, null, 2)}\n`);
   for (const item of cases) console.log(`${item.id}: ${item.notApplicable ? 'not applicable' : item.passed ? 'pass' : 'FAIL'}`);
+  if (cases.some((item) => !item.passed && !item.notApplicable)) for (const failure of tapFailures(tap)) console.log(failure);
   console.log(`wrote ${options.out}`);
   return cases.every((item) => item.notApplicable || item.passed) ? 0 : 1;
 }
