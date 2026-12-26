@@ -405,3 +405,20 @@ test('onSessionId: reported once with the first id, before the run ends; a throw
   assert.equal(out.status, 'completed', out.reason);
   assert.equal(out.sessionId, SID);
 });
+
+test('OpenCode 2: its own server, no project config, an agent with everything denied first, and an empty data folder for a key run', async (t) => {
+  const box = sandboxDir(t);
+  const stand = stubbed(box, { lines: [start(), text('Done.'), finish()] }, { XAI_API_KEY: 'stand-in', XDG_DATA_HOME: box.dir });
+  const out = await oc.runOpencodeWorker({ ...base(box, { auth: 'api-key', allowedTools: ['Read', 'Bash'] }), ...stand, harnessMajor: 2 });
+  assert.equal(out.status, 'completed', out.reason);
+  const [call] = calls(box);
+  assert.deepEqual(call.argv, ['run', '--standalone', '--format', 'json', '--model', 'xai/grok-4.7', '--agent', 'jevris-worker']);
+  const config = JSON.parse(call.jevris.OPENCODE_CONFIG_CONTENT);
+  assert.deepEqual(config.agents['jevris-worker'].permissions, [
+    { action: '*', resource: '*', effect: 'deny' },
+    { action: 'shell', resource: '*', effect: 'allow' },
+    { action: 'read', resource: '*', effect: 'allow' },
+  ]);
+  const env = oc.opencodeDefinitionConfigContent({ allowedTools: [], maxTurns: 1 });
+  assert.deepEqual(JSON.parse(env).agents['jevris-worker'].permissions, [{ action: '*', resource: '*', effect: 'deny' }]);
+});

@@ -59,9 +59,12 @@ export function missingFlags(helpText: string, flags: readonly string[]): string
   return flags.filter((flag) => !new RegExp(`(^|[\\s,])${flag.replace(/[-]/g, '\\-')}(?=[\\s,=<[]|$)`, 'm').test(helpText));
 }
 
+/** The flags the worker passes to OpenCode 2's `run`. */
+export const DEFINITION_RUN_FLAGS: readonly string[] = ['--standalone', '--format', '--model', '--agent'];
+
 /** Reads the worker's flags from the harness help (no model call). */
-export async function workerFlagCheck(harness: GlobalHarness, cli: HarnessCli, env: { readonly [key: string]: string }): Promise<{ readonly ok: boolean; readonly detail: string }> {
-  const probe = WORKER_FLAG_PROBES[harness];
+export async function workerFlagCheck(harness: GlobalHarness, cli: HarnessCli, env: { readonly [key: string]: string }, flags?: readonly string[]): Promise<{ readonly ok: boolean; readonly detail: string }> {
+  const probe = flags === undefined ? WORKER_FLAG_PROBES[harness] : { ...WORKER_FLAG_PROBES[harness], flags };
   const bin = LAUNCHER[harness];
   const ran = await cli.run(bin, probe.help, HELP_TIMEOUT_MS, env);
   if (!ran.spawned) return { ok: false, detail: `${bin} ${probe.help.join(' ')}: not started` };
@@ -296,8 +299,9 @@ export async function workerRouteCheck(
   cli: HarnessCli,
   env: { readonly [key: string]: string },
   dir: string,
+  flagList?: readonly string[],
 ): Promise<{ readonly passed: boolean; readonly reasonCode: string; readonly detail: string; readonly cases: readonly { readonly id: ConformanceCaseId; readonly passed: boolean; readonly reasonCode: string | null }[] }> {
-  const flags = await workerFlagCheck(harness, cli, env);
+  const flags = await workerFlagCheck(harness, cli, env, flagList);
   const results = await workerConformance(harness, dir);
   const cases = [...results.entries()].map(([id, reason]) => ({ id, passed: reason === null, reasonCode: reason }));
   const failed = cases.filter((item) => !item.passed);

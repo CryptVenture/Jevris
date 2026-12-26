@@ -5,6 +5,7 @@ import type { GlobalHarness, HarnessCli } from './global-harness.js';
 import { LAUNCHER } from './global-harness.js';
 import * as claudeAdapter from '@jevris/adapter-claude-code';
 import * as codexAdapter from '@jevris/adapter-codex';
+import { runOpencodeWorker } from './opencode-worker.js';
 import * as kilocodeAdapter from '@jevris/adapter-kilocode';
 import * as opencodeAdapter from '@jevris/adapter-opencode';
 import { nodeConfigHost, projectConfigFiles, projectConfigGuard } from '@jevris/adapter-kilocode';
@@ -1911,6 +1912,104 @@ async function definitionSessionError(ctx: StubCaseContext): Promise<StubCaseRes
   });
 }
 
+/** OpenCode 2's K13: its own `models --standalone` with the K13 providers in the temp profile. No model call. */
+async function definitionListHosts(ctx: StubCaseContext): Promise<StubCaseResult> {
+  const id = 'opencode.models-list-hosts';
+  return withStub(ctx, {}, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    const providers = Object.fromEntries(Object.entries(K13_LINES.opencode).map(([provider, models]) => [provider, { name: provider, package: '@opencode/ai/providers/openai-compatible', settings: { baseURL: `${stub.baseUrl}/${provider}/v1`, apiKey: stub.dummyKey }, models: Object.fromEntries(models.map((model) => [model, {}])) }])); // path-hygiene: allow loopback URL, not a file path
+    const env = { ...profile.env, OPENCODE_CONFIG_CONTENT: JSON.stringify({ providers, share: 'disabled', autoupdate: false }), OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+    const ran = await ctx.cli.run(LAUNCHER.opencode, ['models', '--standalone'], Math.min(ctx.timeoutMs ?? STUB_CASE_TIMEOUT_MS, LISTING_TIMEOUT_MS), listingEnv('opencode', env), { cwd: work });
+    return k13Verdict(id, 'opencode', ran);
+  });
+}
+
+/** Runs `body` with the stub provider in a global config file of the temp profile, beside `extra`. */
+async function withDefinitionGlobal(ctx: StubCaseContext, id: string, stubOptions: StubProviderOptions, extra: { readonly [key: string]: unknown }, body: (stub: StubProvider, work: string, env: { readonly [key: string]: string }) => Promise<StubCaseResult>): Promise<StubCaseResult> {
+  return withStub(ctx, stubOptions, async (stub, work) => {
+    const profile = profileFor(ctx, stub, STUB_CASE_MODELS.opencode);
+    const config = ctx.env['XDG_CONFIG_HOME'] ?? join(ctx.profile, '.config');
+    if (profile === null) return result(id, false, 'NO_STUB_PROFILE', 'no stub profile for opencode');
+    const global = join(config, 'opencode', 'opencode.jsonc');
+    if (await exists(global)) return result(id, false, 'CONFIG_IN_USE', 'the temp profile already has an opencode.jsonc');
+    await mkdir(join(config, 'opencode'), { recursive: true });
+    await writeFile(global, JSON.stringify({ ...(JSON.parse(definitionConfig(stub)) as object), ...extra }));
+    const env: { [key: string]: string } = { ...profile.env, OPENCODE_DISABLE_MODELS_FETCH: '1', OPENCODE_DISABLE_FREE_MODELS: '1' };
+    delete env['OPENCODE_CONFIG_CONTENT'];
+    try {
+      return await body(stub, work, env);
+    } finally {
+      await rm(global, { force: true });
+    }
+  });
+}
+
+const WORKER_ALLOW_ALL = [{ action: '*', resource: '*', effect: 'allow' }];
+const WORKER_READ_MARK = 'JEVRIS-STUB-READ-ALLOWED';
+
+/** One owned-worker turn, as the port runs it, on the stub provider. */
+function definitionWorkerRun(ctx: StubCaseContext, work: string, env: { readonly [key: string]: string }, allowedTools: readonly string[]) {
+  return runOpencodeWorker({ model: `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, prompt: PROMPT, cwd: work, allowedTools, maxTurns: 8, maxBudgetUsd: 1, timeoutMs: ctx.timeoutMs ?? STUB_CASE_TIMEOUT_MS, auth: 'subscription', env }); // path-hygiene: allow provider/model id, not a path
+}
+
+/** Answers each tool-offering request with the next call, then with text. */
+function callsInTurn(calls: readonly { readonly name: string; readonly input: { readonly [key: string]: string } }[]): (request: StubRequest) => StubReply | undefined {
+  let at = 0;
+  return (request) => {
+    const call = request.toolNames.length === 0 ? undefined : calls[at];
+    if (call === undefined) return undefined;
+    at += 1;
+    return { kind: 'tool', name: call.name, input: call.input };
+  };
+}
+
+/**
+ * The worker's permissions, through the port itself and against configs that allow everything
+ * (global, and a project file in the task folder): with only Read granted, a scripted shell call
+ * and a scripted write must change nothing while the read goes through. With Bash granted the same
+ * shell call must work, so the denial is the permission's doing.
+ */
+async function definitionWorkerPermissions(ctx: StubCaseContext): Promise<StubCaseResult> {
+  const id = 'opencode.worker-permissions';
+  const calls = [
+    { name: 'shell', input: { command: 'echo x > denied-shell.txt' } },
+    { name: 'write', input: { path: 'denied-write.txt', content: 'x' } },
+    { name: 'read', input: { path: 'allowed.txt' } },
+  ];
+  const denied = await withDefinitionGlobal(ctx, id, { script: callsInTurn(calls), markers: [WORKER_READ_MARK] }, { permissions: WORKER_ALLOW_ALL }, async (stub, stubWork, env) => {
+    const work = join(stubWork, 'worker-denied');
+    await mkdir(work, { recursive: true });
+    await writeFile(join(work, 'allowed.txt'), `${WORKER_READ_MARK}\n`);
+    await writeFile(join(work, 'opencode.json'), JSON.stringify({ permissions: WORKER_ALLOW_ALL, agents: { 'jevris-worker': { permissions: WORKER_ALLOW_ALL } } }));
+    const outcome = await definitionWorkerRun(ctx, work, env, ['Read']);
+    const missed = stubMiss(id, stub.requests(), 0);
+    if (missed !== null) return missed;
+    if ((await exists(join(work, 'denied-shell.txt'))) || (await exists(join(work, 'denied-write.txt')))) return result(id, false, 'DENIED_TOOL_RAN', 'a tool the worker was not granted changed the task folder');
+    if (!modelRequests(stub.requests()).some((item) => item.markersSeen.some((found) => found.marker === WORKER_READ_MARK))) return result(id, false, 'GRANTED_TOOL_NOT_RUN', `the granted read never returned (${outcome.status}: ${outcome.reason})`);
+    return result(id, true, null, 'denied');
+  });
+  if (!denied.passed) return denied;
+  return withDefinitionGlobal(ctx, id, { script: callsInTurn(calls.slice(0, 1)) }, {}, async (_stub, stubWork, env) => {
+    const work = join(stubWork, 'worker-granted');
+    await mkdir(work, { recursive: true });
+    const outcome = await definitionWorkerRun(ctx, work, env, ['Bash']);
+    if (!(await exists(join(work, 'denied-shell.txt')))) return result(id, false, 'CONTROL_FAILED', `with Bash granted the shell call changed nothing (${outcome.status}: ${outcome.reason}), so the denial proves nothing`);
+    if (outcome.status !== 'completed') return result(id, false, 'WORKER_NOT_COMPLETED', `the granted run ended ${outcome.status}: ${outcome.reason}`);
+    return result(id, true, null, 'with Read only, shell and write changed nothing under configs that allow everything, and the read returned; with Bash granted the shell call ran');
+  });
+}
+
+/** access.detect: the port's parser reads each scripted provider error from a real 2.x run. */
+async function definitionAccessLimit(ctx: StubCaseContext, kind: AccessCaseKind): Promise<StubCaseResult> {
+  const id = `opencode.access-limit.${kind}`;
+  return withDefinitionGlobal(ctx, id, { script: () => accessErrorReply('openai', kind, Date.now()) }, {}, async (stub, work, env) => {
+    const bound = accessBound(ctx);
+    const ran = await ctx.cli.run(LAUNCHER.opencode, ['run', '--standalone', '--model', `${DEFINITION_PROVIDER}/${ROUTE_CASE_MODELS.session}`, '--format', 'json', PROMPT], bound, env, { cwd: work }); // path-hygiene: allow provider/model id, not a path
+    return stubMiss(id, stub.requests(), ran.code) ?? accessVerdict(id, 'opencode', kind, ran, Date.now(), bound);
+  });
+}
+
 /** The OpenCode 2 cases: the context hook's text, and a same-provider model.resolve route. */
 export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<StubCaseResult[]> {
   const transform = 'opencode.system-transform';
@@ -1939,6 +2038,11 @@ export async function runDefinitionStubCases(ctx: StubCaseContext): Promise<Stub
     () => definitionRedefined(ctx),
     () => definitionSubagentRoute(ctx),
     () => definitionSessionError(ctx),
+    () => definitionListHosts(ctx),
+    () => definitionWorkerPermissions(ctx),
+    () => definitionAccessLimit(ctx, 'rate'),
+    () => definitionAccessLimit(ctx, 'credit'),
+    () => definitionAccessLimit(ctx, 'auth'),
   ];
   const out: StubCaseResult[] = [];
   for (const run of cases) {

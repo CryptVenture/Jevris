@@ -8,16 +8,25 @@ or later, renders the plugin as a default `{ id, setup, server }` export. Run `j
 again after upgrading from 1.x. On 2.x, `jevris certify --harness opencode` starts a private
 `opencode serve` in a throwaway profile (never your background service; no model call) and can
 certify `plugin.install`, `mcp.tools`, `skills.discovery`, `hooks.observe`, `hooks.context`,
-`hooks.route`, `session.route` and `access.session`; all but the first four run real turns against
-a loopback stub provider. On 2.x a route is applied at `experimental.model.resolve`, only to a
-model of the same provider as the session's. No route is written to a provider a project config
-redefines under `provider` or `providers`, in any folder from the session's up to the filesystem
-root, as OpenCode 2 loads them; both route features certify only when the
-`opencode.session-route-redefined` case passes. The other features are `unsupported`: owned
-workers (`WORKER_NOT_PORTED`), access-limit detection in a worker's output
-(`ACCESS_NEEDS_WORKER`), and model listing, serving hosts and serving-host routes
-(`LISTING_CANNOT_SEE_USER_PROVIDERS`, `ROUTE_HOST_NEEDS_LISTING`): `opencode models` writes its
-database, which Jevris allows only in a temp profile, and that profile has none of your providers.
+`hooks.route`, `session.route`, `access.session`, `worker.route`, `models.list` and
+`models.list-hosts`. On 2.x a route is applied at `experimental.model.resolve`, only to a model of
+the same provider as the session's. No route is written to a provider a project config redefines
+under `provider` or `providers`, in any folder from the session's up to the filesystem root; both
+route features certify only when the `opencode.session-route-redefined` case passes.
+
+- **Model listing runs in your own profile.** A temporary profile has none of your providers, so
+  on 2.x `certify` and the sidecar run `opencode models --standalone` against your real OpenCode
+  profile. OpenCode writes its own database while doing so. Jevris writes none of OpenCode's files
+  and keeps only the model ids. `jevris configure set routing.modelListing off` stops the
+  sidecar's listings.
+- **Owned workers** run `opencode run --standalone` with project configuration off, an agent that
+  denies everything and then allows only the granted tools, and, for an API-key run, an empty data
+  folder so no stored sign-in is used.
+- **Unsupported:** serving-host routes (`ROUTE_HOST_SESSION_SWITCH_STICKS`: only
+  `session.switchModel` reaches another provider, and it changes the session's model for later
+  turns too) and reading access limits from a worker's output (`ACCESS_RATE_STILL_RETRYING`:
+  OpenCode 2 was still retrying a rate limit when the case's bound ended).
+
 2.x has no hook for commands.
 
 ## Install
@@ -298,7 +307,7 @@ certified when certify passes there.
   `ROUTE_HOST_NEEDS_SESSION_ROUTE` when `session.route` did not pass in the same run), and a route
   through a gateway or third-party host stays advice only. The maintainer's certify run of 28 September
   2026 came before these cases, so no record certifies them yet; the next `jevris certify` run does.
-- **The model listing (`models.list`).** Certify runs `opencode models` twice in the throwaway profile
+- **The model listing (`models.list`).** On 2.x, see above. On 1.x, certify runs `opencode models` twice in the throwaway profile
   (`OPENCODE_DISABLE_AUTOUPDATE=1`) and checks the second run. Between the two runs
   it folds the profile's SQLite write-ahead logs into their databases (`opencode.db`), so frames the
   warm-up run left in `opencode.db-wal` when it was killed are not counted as a change of the second

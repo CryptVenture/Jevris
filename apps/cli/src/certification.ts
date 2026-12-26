@@ -1,7 +1,7 @@
 /// <reference path="../types/installer.d.ts" />
 import { antigravityCertifyHint, antigravityProducts } from './antigravity-products.js';
 import { confineOutputPath, writeConfinedOutput, type OutputPathRefusal } from './host-policy.js';
-import { mkdtemp, readFile, rm, writeFile, appendFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, appendFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -42,11 +42,11 @@ import { accountHome, liveHarnessAllowed, launchTree } from './live-harness.js';
 import { managedHookPolicies, managedPolicyLine, type ManagedHookPolicy } from './managed-policy.js';
 import { MODEL_SIGNAL_CASES, modelSignalRows } from './model-signal-capture.js';
 import { loadModelSignalCapture } from './model-signals.js';
-import { modelListCheck, type ModelListCheck, type RawListing, type RawListingInput } from './model-offer.js';
+import { listingArgv, listingEnv, modelListCheck, runModelListing, type ModelListCheck, type RawListing, type RawListingInput } from './model-offer.js';
 import { probeHarnessVersion, recordVersion, versionBound, type CompatibilityRule } from './harness-versions.js';
 import { parseHarnessManifest } from './harness-manifest.js';
 import { finishReverify, isReverifyMarker, reverifyDir } from './reverify.js';
-import { workerLimitations, workerRouteCheck } from './worker-certify.js';
+import { workerLimitations, DEFINITION_RUN_FLAGS, workerRouteCheck } from './worker-certify.js';
 import { accessDetectCaseIds, ACCESS_SESSION_CASES, runDefinitionStubCases, runStubCases, stubCaseLines, type AccessCaseHarness, type StubCaseContext, type StubCaseResult, type StubTraceEntry } from './stub-cases.js';
 import { readRuntimeManifest, runtimeEntry, type RuntimeManifest } from './runtime-install.js';
 import { USAGE_READ_CASE_ID } from './usage-read-case.js';
@@ -759,8 +759,10 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
     feature('skills.discovery', skillsOk, 'SKILLS_NOT_DISCOVERED', skillsOk ? `all ${expected.length} jevris-* skills` : `missing ${missing.join(', ')}; unprefixed ${unprefixed.join(', ')}`),
     feature('hooks.observe', served.observed && hookSmoke, 'HOOK_NOT_LOADED', served.observed ? 'a live session event reached the hooks' : 'no live event reached the hooks'),
   ];
+  const hosts = cases.some((item) => item.id === 'opencode.models-list-hosts' && item.passed);
+  const hostListing = feature('models.list-hosts', hosts, 'MODELS_LIST_HOSTS_FAILED', hosts ? "the listing keeps each pinned host's spellings" : 'opencode.models-list-hosts did not pass');
   const context = served.observed && hookSmoke && cases.some((item) => item.id === 'opencode.system-transform' && item.passed);
-  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...redefinedGate([...sessionRouteChecks(ctx.harness, ported, cases), subagentRouteCheck(served.observed && hookSmoke, cases)], cases), accessSessionCheck(served.observed && hookSmoke, cases), ...listing];
+  const checked: readonly FeatureCheck[] = [...ported, feature('hooks.context', context, 'HOOKS_NOT_RUNNING', context ? "the context hook's text reached a real turn's system prompt" : 'no context text reached a turn'), ...redefinedGate([...sessionRouteChecks(ctx.harness, ported, cases), subagentRouteCheck(served.observed && hookSmoke, cases)], cases), accessSessionCheck(served.observed && hookSmoke, cases), accessDetectCheck(listing, cases), hostListing, ...listing];
   const major = Number.parseInt(version, 10);
   const unported = (id: CertificationFeature): FeatureCheck => {
     const [reason, why] = NOT_PORTED[id] ?? ['HARNESS_MAJOR_UNSUPPORTED', 'this check is not ported'];
@@ -773,6 +775,36 @@ async function definitionFeatures(ctx: LiveContext, root: string, version: strin
 function subagentRouteCheck(running: boolean, cases: readonly StubCaseResult[]): FeatureCheck {
   const passed = running && cases.some((item) => item.id === 'opencode.subagent-route' && item.passed);
   return feature('hooks.route', passed, running ? 'SUBAGENT_ROUTE_CASE_FAILED' : 'HOOKS_NOT_RUNNING', passed ? 'the installed shim routed a subagent in a real turn' : 'opencode.subagent-route did not pass');
+}
+
+/**
+ * OpenCode 2's models.list check, in the user's own profile (owner decision, 2026-12-25): a temp
+ * profile has none of their providers. `opencode models --standalone` starts no lasting service
+ * and writes OpenCode's own database, which the owner accepts for this listing only; Jevris reads
+ * the printed ids and nothing else, and keeps no output.
+ */
+async function ownProfileListing(options: CertifyOptions, version: string): Promise<ModelListCheck | null> {
+  if (options.listModels === undefined && !liveHarnessAllowed()) return { passed: false, reasonCode: 'LISTING_NOT_LIVE', detail: 'the listing runs only where certify may start a harness', touched: [] };
+  const cwd = jevrisPaths({ home: options.home }).data;
+  await mkdir(cwd, { recursive: true });
+  const listed = await (options.listModels ?? runModelListing)({ harness: options.harness, version, env: listingEnv(options.harness, process.env), cwd });
+  const command = `${LAUNCHER[options.harness]} ${(listingArgv(options.harness, version) ?? []).join(' ')}`;
+  return listed.ok
+    ? { passed: true, reasonCode: null, detail: `${command} in your profile: ${listed.models.length} model id${listed.models.length === 1 ? '' : 's'}`, touched: [] }
+    : { passed: false, reasonCode: listed.reasonCode, detail: `${command} in your profile: ${listed.reasonCode}`, touched: [] };
+}
+
+/** worker.route on OpenCode 2 also needs its permissions proven through the port, on this binary. */
+function workerPermissionCheck(check: FeatureCheck, cases: readonly StubCaseResult[]): FeatureCheck {
+  if (!check.passed || cases.some((item) => item.id === 'opencode.worker-permissions' && item.passed)) return check;
+  return feature('worker.route', false, 'WORKER_PERMISSIONS_NOT_PROVEN', 'opencode.worker-permissions did not pass');
+}
+
+/** access.detect on OpenCode 2: the worker's parser read all three errors, and the worker certifies. */
+function accessDetectCheck(others: readonly FeatureCheck[], cases: readonly StubCaseResult[]): FeatureCheck {
+  const read = accessDetectCaseIds('opencode').every((id) => cases.some((item) => item.id === id && item.passed));
+  const worker = others.some((item) => item.featureId === 'worker.route' && item.passed);
+  return feature('access.detect', read && worker, read ? 'ACCESS_NEEDS_WORKER' : cases.some((item) => item.reasonCode === 'HARNESS_KEPT_RETRYING') ? 'ACCESS_RATE_STILL_RETRYING' : 'ACCESS_DETECT_CASE_FAILED', read && worker ? "the worker's parser read a rate, credit and sign-in error" : 'a case or the worker did not pass');
 }
 
 /** access.session on OpenCode 2: a failed turn reached the adapter as a session error. */
@@ -789,12 +821,7 @@ function redefinedGate(checks: readonly FeatureCheck[], cases: readonly StubCase
 
 /** Why each remaining feature is unsupported on OpenCode 2. */
 const NOT_PORTED: Partial<Readonly<Record<CertificationFeature, readonly [string, string]>>> = {
-  'worker.route': ['WORKER_NOT_PORTED', 'the owned worker passes 1.x run flags'],
-  // Owner decision, 2026-12-25: the listing may write only in a temp profile.
-  'models.list': ['LISTING_CANNOT_SEE_USER_PROVIDERS', '`opencode models` writes its database, so it may run only in a temp profile, which has none of your providers'],
-  'models.list-hosts': ['LISTING_CANNOT_SEE_USER_PROVIDERS', 'serving hosts come from the model listing, which cannot see your providers'],
-  'route.host': ['ROUTE_HOST_NEEDS_LISTING', 'a serving-host route needs the hosts from the model listing; experimental.model.resolve also stays within one provider'],
-  'access.detect': ['ACCESS_NEEDS_WORKER', "it reads an owned worker's output, and the worker is not ported"],
+  'route.host': ['ROUTE_HOST_SESSION_SWITCH_STICKS', "only session.switchModel reaches another provider, and it changes the session's model for later turns too"],
 };
 
 /**
@@ -913,11 +940,13 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     const policies = options.policies ?? (options.harness === 'claude' ? await managedHookPolicies() : []);
     // worker.route: the help lists every flag the worker passes, and the port passes its nine
     // cases against a stand-in in the temp profile. No model call; pending first use.
-    const worker = await workerRouteCheck(options.harness, cli, env, profile);
+    const worker = await workerRouteCheck(options.harness, cli, env, profile, newerHarnessMajor(options.harness, harnessVersion) ? DEFINITION_RUN_FLAGS : undefined);
     const workerFeature = feature('worker.route', worker.passed, worker.reasonCode, worker.detail);
     // models.list (DOMAINS 3f090fa): the harness's own listing in the temp profile, with the
     // profile snapshotted around it; a session, history or config write, or a self-update, fails it.
-    const listing = unported ? null : await modelListCheck({ harness: options.harness, version: harnessVersion, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
+    const listing = unported
+      ? await ownProfileListing(options, harnessVersion)
+      : await modelListCheck({ harness: options.harness, version: harnessVersion, env, profile, ...(options.listModels === undefined ? {} : { run: options.listModels }) });
     const listingFeature = listing === null ? [] : [feature('models.list', listing.passed, listing.reasonCode ?? 'LISTING_FAILED', listing.detail)];
     const runtime = install.runtime?.dir ?? null;
     const hook = runtime === null ? null : runtimeEntry(runtime, manifest, 'hook');
@@ -927,7 +956,7 @@ export async function certifyHarness(options: CertifyOptions): Promise<CertifyRe
     // hooks.route needs its K2 case, for example.
     const stubCases = options.stubCases === false ? [] : await (options.stubCases ?? (unported ? runDefinitionStubCases : runStubCases))({ harness: options.harness, cli, env, profile, hookEntry: hook });
     const features = unported
-      ? await definitionFeatures(liveContext, options.root, harnessVersion, await (options.serveDefinitions ?? serveDefinitionProfile)(liveContext), stubCases, listingFeature)
+      ? await definitionFeatures(liveContext, options.root, harnessVersion, await (options.serveDefinitions ?? serveDefinitionProfile)(liveContext), stubCases, [workerPermissionCheck(workerFeature, stubCases), ...listingFeature])
       : recordFeatures({ harness: options.harness, live, extra: [workerFeature, ...listingFeature], stubCases, policies });
     const launched = hook === null ? new Map() : await launcherCases({ harness: options.harness, node: process.execPath, hook, home: profile });
     const cases = mergeCases(adapterCases(options.harness), launched);

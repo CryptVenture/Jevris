@@ -46,12 +46,13 @@
  * tokens are reported apart from output (`output = outputTokens - reasoning`), so the port
  * adds them back into `outputTokens`.
  */
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseJsonc, PROJECT_CONFIG_CAP, projectConfigFiles } from '@jevris/adapter-kilocode';
 import { resetFromHeaders } from '@jevris/core';
 import type { AccessLimitFinding, AccessSignalWire, ModelRegistry } from '@jevris/contracts';
-import { opencodeAccessSignal, portAccess, signalStatus } from './access-signal.js';
+import { definitionError, opencodeAccessSignal, portAccess, signalStatus } from './access-signal.js';
 export { bodyCode, opencodeAccessSignal, opencodeTranscriptAccess } from './access-signal.js';
 import { workerEnv, VENDOR_KEYS, type AuthMode } from './harness-auth.js';
 import { harnessModelChoice, type HarnessModelChoice } from './harness-model.js';
@@ -121,6 +122,8 @@ export type OpencodeWorkerStatus = OwnedWorkerStatus;
 export interface OpencodeWorkerInput extends OwnedWorkerInputBase {
   /** Receives each event's type (and part type), never content. */
   readonly onEvent?: (event: { readonly type: string; readonly partType?: string }) => void;
+  /** OpenCode's major version. Absent: asked of the `opencode` on PATH; a given command is taken as 1.x. */
+  readonly harnessMajor?: number;
 }
 
 export interface OpencodeWorkerOutcome {
@@ -235,6 +238,43 @@ export function opencodeConfigContent(input: Pick<OpencodeWorkerInput, 'allowedT
       },
     },
   });
+}
+
+/** OpenCode 2 names some permissions differently; a tool it has no permission for stays denied. */
+const V2_ACTIONS: Readonly<Record<string, string>> = { bash: 'shell', edit: 'edit', glob: 'glob', grep: 'grep', read: 'read', todowrite: 'todowrite' };
+
+/**
+ * OpenCode 2's config for the run: the Jevris agent with `*` denied and then each granted action
+ * allowed. The last matching rule wins and an agent's own rules come after the user's, so a
+ * broader allow elsewhere does not reach this agent.
+ */
+export function opencodeDefinitionConfigContent(input: Pick<OpencodeWorkerInput, 'allowedTools' | 'maxTurns'>): string {
+  const granted = opencodePermissions(input.allowedTools).flatMap((name) => (V2_ACTIONS[name] === undefined ? [] : [V2_ACTIONS[name]]));
+  return JSON.stringify({
+    share: 'disabled',
+    agents: {
+      [OPENCODE_WORKER_AGENT]: {
+        mode: 'primary',
+        description: 'Jevris owned worker: only the granted tools, inside the task worktree.',
+        steps: input.maxTurns,
+        permissions: [{ action: '*', resource: '*', effect: 'deny' }, ...granted.map((action) => ({ action, resource: '*', effect: 'allow' }))],
+      },
+    },
+  });
+}
+
+/** OpenCode 2's argv for one owned turn: its own server (never the background service), the variant on the model. */
+export function opencodeDefinitionRunArgs(harnessModel: string, effort: string | null): readonly string[] {
+  return ['run', '--standalone', '--format', 'json', '--model', effort === null ? harnessModel : `${harnessModel}#${effort}`, '--agent', OPENCODE_WORKER_AGENT];
+}
+
+/** The major of `opencode --version`, or null when it printed none. */
+async function opencodeMajor(input: OpencodeWorkerInput, env: { [key: string]: string }, file: string): Promise<number | null> {
+  let text = '';
+  const end = await runStreamingSession({ file, args: [...(input.command?.args ?? []), '--version'], cwd: input.cwd, env, input: '', timeoutMs: 15_000, sessionId: () => null, onLine: (line) => { text += `${line}\n`; } });
+  if (!end.exit.spawned || end.exit.code !== 0) return null;
+  const found = /^(?:opencode )?v?(\d+)\.\d+\.\d+\s*$/m.exec(text);
+  return found === null ? null : Number(found[1]);
 }
 
 /** The exact argv for one owned turn (the prompt goes on stdin, never argv). */
@@ -374,7 +414,25 @@ export async function runOpencodeFamilyWorker(flavor: OpencodeFlavor, input: Ope
     for (const key of ALL_PROVIDER_KEYS) if (!own.includes(key)) delete env[key];
   }
   const file = input.command?.file ?? flavor.binary;
-  const args = [...(input.command?.args ?? []), ...opencodeRunArgs(harnessModel, input.cwd, choice.effortToken)];
+  // Kilo has not changed. An unread version keeps the 1.x argv, which OpenCode 2 refuses (no --dir).
+  const major = flavor.harness !== 'opencode' ? 1 : (input.harnessMajor ?? (input.command === undefined ? await opencodeMajor(input, env, file) : null) ?? 1);
+  const definitions = major >= 2;
+  // Read again: the caller may have aborted while the version was read.
+  if ((input.signal?.aborted as boolean | undefined) === true) return refusedOutcome(input, 'aborted', 'aborted before start');
+  let ownData: string | null = null;
+  if (definitions) {
+    env['OPENCODE_CONFIG_CONTENT'] = opencodeDefinitionConfigContent(input);
+    // The project's config and plugins could widen the agent or move the provider: not loaded.
+    env['OPENCODE_DISABLE_PROJECT_CONFIG'] = '1';
+    // A model that cannot run must fail, never fall back to a hosted free one.
+    if (provider !== 'opencode') env['OPENCODE_DISABLE_FREE_MODELS'] = '1';
+    // 2.x keeps sign-ins in its data folder and has no AUTH_CONTENT: a key run gets an empty one.
+    if (input.auth === 'api-key') {
+      ownData = await mkdtemp(join(tmpdir(), 'jevris-worker-data-'));
+      env['XDG_DATA_HOME'] = ownData;
+    }
+  }
+  const args = [...(input.command?.args ?? []), ...(definitions ? opencodeDefinitionRunArgs(harnessModel, choice.effortToken) : opencodeRunArgs(harnessModel, input.cwd, choice.effortToken))];
 
   let sessionId: string | null = null;
   const reportSession = sessionIdReporter(input.onSessionId);
@@ -440,13 +498,14 @@ export async function runOpencodeFamilyWorker(flavor: OpencodeFlavor, input: Ope
     } else if (type === 'text' && part !== undefined && typeof part['text'] === 'string') {
       resultText = (part['text'] as string).slice(0, MAX_RESULT_TEXT);
     } else if (type === 'error') {
-      failure ??= readError(event['error'], flavorHarness(flavor));
+      failure ??= readError(definitionError(event['error']), flavorHarness(flavor));
       const id = modelSignal === null ? opencodeEventModelSignal(event['error']) : null;
       if (id !== null) modelSignal = { id, channel: 'event', shape: eventShape(event) };
     }
   };
 
   const end = await runStreamingSession({ file, args, cwd: input.cwd, env, input: input.prompt, timeoutMs: input.timeoutMs, ...(input.signal === undefined ? {} : { signal: input.signal }), ...(input.onStart === undefined ? {} : { onStart: input.onStart }), sessionId: () => sessionId, onLine });
+  if (ownData !== null) await rm(ownData, { recursive: true, force: true }).catch(() => undefined);
   const { exit, stderr, durationMs } = end;
   if (!exit.spawned) return { ...refusedOutcome(input, 'unsupported', flavor.missingMessage), durationMs };
   // The run falls back to the default agent, with the user's permissions, when the Jevris agent

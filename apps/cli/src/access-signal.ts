@@ -258,10 +258,31 @@ export function opencodeAccessSignal(port: 'opencode' | 'kilocode', error: unkno
  * The access signal of a whole `run --format json` transcript (certify's K16-K18, R69), read as
  * the port reads it: the first `error` event's signal, or null when the run reported none.
  */
+/**
+ * OpenCode 2's error (`{type, message, status, response}`) in the 1.x shape (`{name, data}`) the
+ * readers take; any other value as it is.
+ */
+export function definitionError(error: unknown): unknown {
+  if (error === null || typeof error !== 'object') return error;
+  const e = error as Record<string, unknown>;
+  if (typeof e['name'] === 'string' || typeof e['type'] !== 'string') return error;
+  const status = typeof e['status'] === 'number' ? e['status'] : undefined;
+  const response = e['response'] !== null && typeof e['response'] === 'object' ? (e['response'] as Record<string, unknown>) : {};
+  return {
+    name: status === 401 || e['type'] === 'provider.auth' ? 'ProviderAuthError' : status === undefined ? 'UnknownError' : 'APIError',
+    data: {
+      ...(status === undefined ? {} : { statusCode: status }),
+      ...(typeof e['message'] === 'string' ? { message: e['message'] } : {}),
+      ...(typeof response['body'] === 'string' ? { responseBody: response['body'] } : {}),
+      ...(response['headers'] === undefined ? {} : { responseHeaders: response['headers'] }),
+    },
+  };
+}
+
 export function opencodeTranscriptAccess(stdout: string, port: 'opencode' | 'kilocode', nowMs: number): AccessSignalWire | null {
   for (const line of stdout.split('\n')) {
     const event = jsonLine(line);
-    if (event?.['type'] === 'error') return opencodeAccessSignal(port, event['error'], nowMs);
+    if (event?.['type'] === 'error') return opencodeAccessSignal(port, definitionError(event['error']), nowMs);
   }
   return null;
 }

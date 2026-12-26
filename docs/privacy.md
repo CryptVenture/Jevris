@@ -180,3 +180,12 @@ Resolve the vendor's retention, subprocessors, residency, deletion and permitted
 ## Reporting problems
 
 Do not attach customer source, keys, prompts or the store to issues or pull requests. `jevris doctor --json` contains none of these, and it is what a bug report needs.
+
+## The OpenCode 2 model listing
+
+To learn which models you can use, Jevris runs `opencode models --standalone` in your own OpenCode
+profile. OpenCode writes its own database while it lists. Jevris writes none of OpenCode's files,
+reads no credential, and keeps only the model ids. Switch the sidecar's listings off with
+`jevris configure set routing.modelListing off`; `jevris certify --harness opencode` still lists
+once when you run it.
+
