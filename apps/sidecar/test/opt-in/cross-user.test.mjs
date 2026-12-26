@@ -28,6 +28,9 @@ async function runAsOtherWindowsUser(script) {
   const { spawnSync } = await import('node:child_process');
   const launcher = `
     $ErrorActionPreference = 'Stop'
+    # Progress records fill stderr as CLIXML and bury the reason a launch failed.
+    $ProgressPreference = 'SilentlyContinue'
+    trap { [Console]::Error.WriteLine("launcher: " + $_.Exception.Message); exit 1 }
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $env:JEVRIS_PROBE_NODE
     $psi.Arguments = '-'
